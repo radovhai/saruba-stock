@@ -3,1293 +3,873 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SARUBA Inventory Manager — স্টক ও ইনভেন্টরি সিস্টেম</title>
+  <title>SARUBA Inventory Manager</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body {
-      font-family: 'Inter', 'Hind Siliguri', sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .bangla { font-family: 'Hind Siliguri', 'Inter', sans-serif; }
-    /* Custom scrollbar */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #f1f5f9; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-    .tab-active {
-      color: #4f46e5;
-      background-color: #eef2ff;
-    }
-    @media (min-width: 768px) {
-      .tab-active {
-        border-bottom: 2px solid #4f46e5;
-        background-color: transparent;
-        border-radius: 0;
-      }
-    }
+    body { font-family: 'Inter', 'Hind Siliguri', sans-serif; background-color: #f3f4f6; }
+    .tab-active { border-bottom: 3px solid #4f46e5; color: #4f46e5; font-weight: 600; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col pb-20 md:pb-8">
+<body class="text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-800">
 
-  <!-- PIN Security Lock Overlay -->
-  <div id="pinLockOverlay" class="fixed inset-0 z-50 bg-slate-900/95 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 text-center border border-slate-200">
-      <div class="w-14 h-14 bg-indigo-600 text-white rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-500/30">
-        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-        </svg>
+  <!-- PIN Lock Screen -->
+  <div id="lockScreen" class="fixed inset-0 z-50 bg-slate-900/95 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center">
+      <div class="w-14 h-14 bg-indigo-100 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl font-bold">
+        S
       </div>
       <h2 class="text-xl font-bold text-slate-900">SARUBA Inventory</h2>
-      <p class="text-sm text-slate-500 mt-1 bangla">অ্যাক্সেস করতে ৪-সংখ্যার PIN দিন (Default: 1234)</p>
+      <p class="text-sm text-slate-500 mt-1">অ্যাক্সেস করতে সিকিউরিটি PIN দিন (ডিফল্ট: 1234)</p>
       
-      <div class="mt-5">
-        <input type="password" id="pinInput" maxlength="6" inputmode="numeric" placeholder="••••"
-          class="w-full text-center text-2xl tracking-[0.5em] font-bold py-3 px-4 rounded-xl border-2 border-slate-200 focus:border-indigo-600 focus:outline-none bg-slate-50"
-          onkeydown="if(event.key==='Enter') unlockApp()" />
-        <p id="pinError" class="text-xs text-rose-600 font-medium mt-2 hidden bangla">ভুল PIN দিয়েছেন! আবার চেষ্টা করুন।</p>
-      </div>
-
-      <button onclick="unlockApp()"
-        class="mt-5 w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold rounded-xl shadow-md transition">
-        Unlock System / প্রবেশ করুন
-      </button>
-    </div>
-  </div>
-
-  <!-- Toast Notification Container -->
-  <div id="toastContainer" class="fixed top-4 right-4 left-4 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-  <!-- Custom Confirmation / Message Modal -->
-  <div id="customModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl p-6 border border-slate-200">
-      <h3 id="modalTitle" class="text-lg font-bold text-slate-900">Confirm Action</h3>
-      <p id="modalMessage" class="text-sm text-slate-600 mt-2 bangla leading-relaxed"></p>
-      <div class="mt-6 flex justify-end gap-3">
-        <button id="modalCancelBtn" onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancel</button>
-        <button id="modalConfirmBtn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700">Confirm</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Top Header -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white font-extrabold flex items-center justify-center text-lg shadow-sm">
-          S
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-extrabold text-slate-900 text-base sm:text-lg tracking-tight">SARUBA Inventory</h1>
-            <span id="syncBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">
-              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Local Mode
-            </span>
-          </div>
-          <p class="text-xs text-slate-500 hidden sm:block bangla">স্মার্ট স্টক ও ইনভেন্টরি ম্যানেজমেন্ট সিস্টেম</p>
-        </div>
-      </div>
-
-      <!-- Desktop Navigation -->
-      <nav class="hidden md:flex items-center gap-1">
-        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn tab-active px-4 py-4 text-sm font-semibold text-slate-600 hover:text-indigo-600 transition">
-          Dashboard & Stock
-        </button>
-        <button onclick="switchTab('stockout')" data-tab="stockout" class="nav-btn px-4 py-4 text-sm font-semibold text-slate-600 hover:text-indigo-600 transition">
-          Stock Out (পণ্য বের করুন)
-        </button>
-        <button onclick="switchTab('stockin')" data-tab="stockin" class="nav-btn px-4 py-4 text-sm font-semibold text-slate-600 hover:text-indigo-600 transition">
-          Stock In (নতুন এন্ট্রি)
-        </button>
-        <button onclick="switchTab('history')" data-tab="history" class="nav-btn px-4 py-4 text-sm font-semibold text-slate-600 hover:text-indigo-600 transition">
-          History & Cloud Sync
-        </button>
-      </nav>
-
-      <div class="flex items-center gap-2">
-        <button onclick="manualSyncNow()" id="headerSyncBtn" title="Sync Now" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-        </button>
-        <button onclick="lockApp()" title="Lock Screen" class="p-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-700 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-          </svg>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Main Content Area -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5">
-
-    <!-- ==================== TAB 1: DASHBOARD & STOCK ==================== -->
-    <section id="tab-dashboard" class="tab-section space-y-5">
-      
-      <!-- KPI Summary Cards -->
-      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Good Stock</p>
-          <p id="kpiTotalStock" class="text-2xl sm:text-3xl font-extrabold text-indigo-600 mt-1">275</p>
-          <p class="text-xs text-slate-500 mt-1 bangla">সর্বমোট ভালো পণ্য (ps)</p>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Back Covers</p>
-          <p id="kpiBackCovers" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-1">268</p>
-          <p class="text-xs text-slate-500 mt-1 bangla">মোট ব্যাক কভার (ps)</p>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-          <p class="text-xs font-semibold text-amber-600 uppercase tracking-wider">Low Stock (&lt;3)</p>
-          <p id="kpiLowStock" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0</p>
-          <p class="text-xs text-slate-500 mt-1 bangla">স্টক শেষ হওয়ার পথে</p>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-          <p class="text-xs font-semibold text-rose-600 uppercase tracking-wider">Out of Stock</p>
-          <p id="kpiOutOfStock" class="text-2xl sm:text-3xl font-extrabold text-rose-600 mt-1">0</p>
-          <p class="text-xs text-slate-500 mt-1 bangla">স্টক শেষ (০ পিস)</p>
-        </div>
-        <div class="col-span-2 lg:col-span-1 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col justify-between">
-          <div>
-            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Faulty / Damaged</p>
-            <p id="kpiFaultyStock" class="text-2xl sm:text-3xl font-extrabold text-slate-700 mt-1">2</p>
-          </div>
-          <button onclick="openFaultyModal()" class="mt-1 text-left text-xs font-semibold text-indigo-600 hover:underline bangla">
-            + ফল্টি আইটেম দেখুন / যোগ করুন
-          </button>
-        </div>
-      </div>
-
-      <!-- Search & Filter Bar -->
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <div class="lg:col-span-2 relative">
-            <input type="text" id="searchInput" oninput="renderInventory()" placeholder="মডেল, কালার বা ক্যাটাগরি খুঁজুন (যেমন: IP 16 Pro, Black)..."
-              class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none text-sm bangla" />
-            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-          </div>
-
-          <select id="filterCategory" onchange="updateModelFilterOptions(); renderInventory();"
-            class="py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:border-indigo-500 focus:outline-none">
-            <option value="ALL">All Categories (সব ক্যাটাগরি)</option>
-          </select>
-
-          <select id="filterModel" onchange="renderInventory()"
-            class="py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:border-indigo-500 focus:outline-none">
-            <option value="ALL">All Models (সব মডেল)</option>
-          </select>
-
-          <select id="filterStatus" onchange="renderInventory()"
-            class="py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:border-indigo-500 focus:outline-none">
-            <option value="ALL">Status: All (সব অবস্থা)</option>
-            <option value="IN_STOCK">In Stock (স্টক আছে)</option>
-            <option value="LOW_STOCK">Low Stock (&lt; 3 ps)</option>
-            <option value="OUT_OF_STOCK">Out of Stock (০ পিস)</option>
-          </select>
-        </div>
-
-        <!-- Model Quick Summary Pills -->
-        <div id="modelSummaryBar" class="flex items-center gap-2 overflow-x-auto pb-1 pt-1 text-xs">
-          <!-- Dynamically populated model chips -->
-        </div>
-      </div>
-
-      <!-- Inventory List / Table -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
-          <h2 class="font-bold text-slate-800 text-sm sm:text-base bangla">বর্তমান স্টক তালিকা (Live Inventory)</h2>
-          <span id="filteredCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700">Showing 0 items</span>
-        </div>
-
-        <!-- Desktop Table View -->
-        <div class="hidden md:block overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase">
-                <th class="py-3 px-4">Category</th>
-                <th class="py-3 px-4">Model / Product</th>
-                <th class="py-3 px-4">Color / Variant</th>
-                <th class="py-3 px-4">Style / Type</th>
-                <th class="py-3 px-4 text-center">Current Stock</th>
-                <th class="py-3 px-4 text-right">Quick Actions</th>
-              </tr>
-            </thead>
-            <tbody id="desktopInventoryBody" class="divide-y divide-slate-100 text-sm"></tbody>
-          </table>
-        </div>
-
-        <!-- Mobile Card List View -->
-        <div id="mobileInventoryList" class="md:hidden divide-y divide-slate-100"></div>
-
-        <!-- Empty State -->
-        <div id="emptyInventoryState" class="hidden p-10 text-center">
-          <p class="text-slate-500 font-semibold bangla">কোনো প্রোডাক্ট পাওয়া যায়নি!</p>
-          <p class="text-xs text-slate-400 mt-1 bangla">ফিল্টার পরিবর্তন করে আবার দেখুন।</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 2: STOCK OUT (পণ্য বের করুন) ==================== -->
-    <section id="tab-stockout" class="tab-section hidden max-w-2xl mx-auto space-y-5">
-      <div class="bg-white p-5 sm:p-7 rounded-2xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
-          <div class="w-11 h-11 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-            </svg>
-          </div>
-          <div>
-            <h2 class="text-lg font-bold text-slate-900 bangla">Stock Out — পণ্য বের করুন (Dispatch)</h2>
-            <p class="text-xs text-slate-500 bangla">এখানে শুধুমাত্র স্টকে থাকা (Stock &gt; 0) প্রোডাক্টগুলোই দেখাবে।</p>
-          </div>
-        </div>
-
-        <!-- Alert Banner if all items are out of stock or user checks an out-of-stock item -->
-        <div id="stockOutGlobalAlert" class="hidden mt-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold bangla">
-          ⚠️ এই মুহূর্তে কোনো প্রোডাক্ট স্টকে নেই (All Out of Stock)!
-        </div>
-
-        <form id="stockOutForm" onsubmit="handleStockOut(event)" class="mt-5 space-y-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">1. Select Category (ক্যাটাগরি)</label>
-            <select id="outCategory" onchange="populateOutModels()" required
-              class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none text-sm font-semibold">
-            </select>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">2. Select Model / Product (মডেল)</label>
-            <select id="outModel" onchange="populateOutVariants()" required
-              class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none text-sm font-semibold">
-            </select>
-            <p id="outModelEmptyWarning" class="hidden text-xs text-rose-600 font-semibold mt-1.5 bangla">
-              এই ক্যাটাগরির সব প্রোডাক্ট স্টক শেষ (Out of Stock)!
-            </p>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">3. Select Color & Style (কালার ও ধরন)</label>
-            <select id="outVariant" onchange="updateOutMaxQty()" required
-              class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none text-sm font-semibold">
-            </select>
-          </div>
-
-          <!-- Available Stock Indicator Box -->
-          <div id="outAvailableBox" class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-between">
-            <span class="text-xs font-semibold text-indigo-900 bangla">বর্তমানে স্টকে আছে:</span>
-            <span id="outAvailableQtyBadge" class="text-base font-extrabold text-indigo-700">0 ps</span>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">4. Quantity to Dispatch (কয় পিস বের হবে)</label>
-              <input type="number" id="outQty" min="1" value="1" required
-                class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none text-base font-bold" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">5. Order ID / Note (ঐচ্ছিক)</label>
-              <input type="text" id="outNote" placeholder="যেমন: Order #105 - Dhanmondi"
-                class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none text-sm bangla" />
-            </div>
-          </div>
-
-          <button type="submit" id="stockOutSubmitBtn"
-            class="w-full py-3.5 px-5 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md shadow-rose-600/20 transition bangla">
-            Confirm Stock Out (স্টক থেকে বাদ দিন)
-          </button>
-        </form>
-      </div>
-
-      <!-- Quick Out-of-Stock Checker Card -->
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-        <h3 class="text-sm font-bold text-slate-800 bangla">স্টক শেষ হয়ে যাওয়া আইটেমসমূহ (Out of Stock Items)</h3>
-        <p class="text-xs text-slate-500 mt-0.5 bangla">যেসব কালার বা মডেল এখন ০ পিস আছে, সেগুলো এখানে দেখাবে:</p>
-        <div id="outOfStockSummaryList" class="mt-3 flex flex-wrap gap-2">
-          <!-- Populated dynamically -->
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 3: STOCK IN (নতুন পণ্য এন্ট্রি) ==================== -->
-    <section id="tab-stockin" class="tab-section hidden max-w-2xl mx-auto space-y-5">
-      <div class="bg-white p-5 sm:p-7 rounded-2xl border border-slate-200 shadow-xs">
-        <div class="flex items-center gap-3 pb-4 border-b border-slate-100">
-          <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-          </div>
-          <div>
-            <h2 class="text-lg font-bold text-slate-900 bangla">Stock In — নতুন পণ্য এন্ট্রি পয়েন্ট</h2>
-            <p class="text-xs text-slate-500 bangla">আগের পণ্যের স্টক বাড়ান অথবা একদম নতুন ক্যাটাগরি ও প্রোডাক্ট যোগ করুন।</p>
-          </div>
-        </div>
-
-        <!-- Mode Switcher -->
-        <div class="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-xl mt-5">
-          <button type="button" id="modeExistingBtn" onclick="setStockInMode('existing')"
-            class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold bg-white text-indigo-600 shadow-xs transition bangla">
-            আগের পণ্যে স্টক যোগ (Existing)
-          </button>
-          <button type="button" id="modeNewBtn" onclick="setStockInMode('new')"
-            class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition bangla">
-            + নতুন প্রোডাক্ট / ক্যাটাগরি
-          </button>
-        </div>
-
-        <!-- Mode A: Add to Existing Product -->
-        <form id="stockInExistingForm" onsubmit="handleStockInExisting(event)" class="mt-5 space-y-4">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">1. Category (ক্যাটাগরি)</label>
-            <select id="inCategory" onchange="populateInModels()" required
-              class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none text-sm font-semibold">
-            </select>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">2. Model / Product (মডেল)</label>
-            <select id="inModel" onchange="populateInVariants()" required
-              class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none text-sm font-semibold">
-            </select>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">3. Color & Style (কালার ও ধরন)</label>
-            <select id="inVariant" required
-              class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none text-sm font-semibold">
-            </select>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">4. Quantity to Add (কয় পিস ঢুকলো)</label>
-              <input type="number" id="inQty" min="1" value="10" required
-                class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none text-base font-bold" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">5. Lot / Supplier Note (ঐচ্ছিক)</label>
-              <input type="text" id="inNote" placeholder="যেমন: New Lot #3 - China"
-                class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none text-sm bangla" />
-            </div>
-          </div>
-
-          <button type="submit"
-            class="w-full py-3.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md shadow-emerald-600/20 transition bangla">
-            Add Stock (স্টকে যোগ করুন)
-          </button>
-        </form>
-
-        <!-- Mode B: Create Brand New Category / Product -->
-        <form id="stockInNewForm" onsubmit="handleStockInNew(event)" class="hidden mt-5 space-y-4">
-          <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-100 text-xs text-indigo-900 bangla">
-            ভবিষ্যতে নতুন যেকোনো পণ্য (যেমন: <strong>Watch Strap, Table Lamp, MagSafe Charger, AirPods Case</strong>) আনলে এখানে নিজের মতো ক্যাটাগরি তৈরি করে এন্ট্রি দিতে পারবেন।
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">1. Category Name (নতুন বা পুরনো ক্যাটাগরি)</label>
-            <input type="text" id="newCategoryInput" list="categorySuggestions" required placeholder="যেমন: Back Cover, Watch Brace, Table Lamp..."
-              class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none text-sm font-semibold bangla" />
-            <datalist id="categorySuggestions"></datalist>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">2. Model / Product Name (মডেল বা পণ্যের নাম)</label>
-            <input type="text" id="newModelInput" list="modelSuggestions" required placeholder="যেমন: IP 17 Pro Max বা Apple Watch Ultra 49mm"
-              class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none text-sm font-semibold" />
-            <datalist id="modelSuggestions"></datalist>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">3. Color / Variant (কালার)</label>
-              <input type="text" id="newColorInput" required placeholder="যেমন: Midnight Black, Titanium"
-                class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none text-sm font-semibold" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">4. Style / Type (ধরন)</label>
-              <input type="text" id="newStyleInput" list="styleSuggestions" required placeholder="যেমন: Bottom Stand, Circular, Standard"
-                class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none text-sm font-semibold" />
-              <datalist id="styleSuggestions">
-                <option value="Bottom Stand">
-                <option value="Circular">
-                <option value="Standard">
-              </datalist>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">5. Initial Quantity (কয় পিস)</label>
-              <input type="number" id="newQtyInput" min="1" value="10" required
-                class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none text-base font-bold" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">6. Note (ঐচ্ছিক)</label>
-              <input type="text" id="newNoteInput" placeholder="যেমন: First Stock Entry"
-                class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none text-sm bangla" />
-            </div>
-          </div>
-
-          <button type="submit"
-            class="w-full py-3.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md shadow-indigo-600/20 transition bangla">
-            Create & Add to Inventory (নতুন পণ্য যোগ করুন)
-          </button>
-        </form>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 4: HISTORY & CLOUD SYNC ==================== -->
-    <section id="tab-history" class="tab-section hidden space-y-6">
-      
-      <!-- Cloud Sync & Settings Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        
-        <!-- Firebase Realtime Cloud Sync Card -->
-        <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-          <div class="flex items-start justify-between">
-            <div>
-              <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-                <span>☁️ Real-Time Cloud Sync (Mobile + PC)</span>
-              </h2>
-              <p class="text-xs text-slate-500 mt-1 bangla">ফোন এবং পিসি থেকে একই সাথে লাইভ ডেটা সিঙ্ক রাখতে আপনার ফ্রি Firebase Realtime Database URL-টি নিচে বসান।</p>
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Firebase Realtime Database URL</label>
-            <input type="url" id="firebaseUrlInput" placeholder="https://saruba-stock-default-rtdb.firebaseio.com/"
-              class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 focus:outline-none text-xs sm:text-sm font-mono" />
-          </div>
-
-          <div class="flex flex-wrap gap-2.5">
-            <button onclick="connectFirebase()"
-              class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition bangla">
-              Connect & Sync (কানেক্ট করুন)
-            </button>
-            <button onclick="pullFromFirebase(true)"
-              class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition bangla">
-              Pull Cloud Data
-            </button>
-            <button onclick="disconnectFirebase()"
-              class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs sm:text-sm font-semibold transition">
-              Disconnect
-            </button>
-          </div>
-          <p id="cloudStatusText" class="text-xs text-slate-500 bangla">বর্তমানে ডেটা আপনার ব্রাউজারে (LocalStorage) সংরক্ষিত আছে।</p>
-        </div>
-
-        <!-- Backup, Export & PIN Security Card -->
-        <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-          <div>
-            <h2 class="text-base sm:text-lg font-bold text-slate-900">🔐 Backup & Security Settings</h2>
-            <p class="text-xs text-slate-500 mt-1 bangla">নিরাপত্তার জন্য ব্যাকআপ ডাউনলোড করে রাখুন এবং প্রয়োজনে লগইন PIN পরিবর্তন করুন।</p>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            <button onclick="exportCSV()" class="p-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold text-center border border-emerald-200 transition">
-              📊 Export Excel (CSV)
-            </button>
-            <button onclick="exportJSON()" class="p-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold text-center border border-indigo-200 transition">
-              💾 Backup JSON
-            </button>
-            <label class="p-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold text-center border border-slate-200 cursor-pointer transition">
-              📂 Restore JSON
-              <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
-            </label>
-          </div>
-
-          <div class="pt-2 border-t border-slate-100 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
-            <input type="password" id="newPinInput" maxlength="6" inputmode="numeric" placeholder="New PIN (4-6 digits)"
-              class="flex-1 p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm" />
-            <button onclick="changePin()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition bangla">
-              Change PIN
-            </button>
-            <button onclick="confirmResetData()" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold border border-rose-200 transition bangla">
-              Reset Initial 275
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Transaction History Log -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/70">
-          <div>
-            <h2 class="font-bold text-slate-900 text-base bangla">লেনদেনের ইতিহাস (Stock In / Out History)</h2>
-            <p class="text-xs text-slate-500 bangla">কবে, কয়টা পণ্য ঢুকলো বা বের হলো তার বিস্তারিত রেকর্ড</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <select id="historyFilterType" onchange="renderHistory()" class="py-2 px-3 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
-              <option value="ALL">All Logs (সব রেকর্ড)</option>
-              <option value="OUT">Stock Out Only (বের হয়েছে)</option>
-              <option value="IN">Stock In Only (ঢুকেছে)</option>
-              <option value="FAULTY">Faulty Logs (ফল্টি)</option>
-            </select>
-          </div>
-        </div>
-
-        <div id="historyList" class="divide-y divide-slate-100 max-h-[500px] overflow-y-auto">
-          <!-- Populated dynamically -->
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Faulty Items Modal -->
-  <div id="faultyModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl p-6 border border-slate-200 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-lg font-bold text-slate-900 bangla">Faulty / Damaged Items (ত্রুটিপূর্ণ পণ্য)</h3>
-        <button onclick="closeFaultyModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
-      </div>
-      
-      <div id="faultyItemsList" class="space-y-2 max-h-48 overflow-y-auto text-sm"></div>
-
-      <form onsubmit="addFaultyItem(event)" class="pt-3 border-t border-slate-100 space-y-3">
-        <p class="text-xs font-bold text-slate-700 uppercase bangla">+ নতুন ফল্টি আইটেম রেকর্ড করুন</p>
-        <div class="grid grid-cols-3 gap-2">
-          <input type="text" id="faultyModelInput" required placeholder="Model (e.g. IP 16 Pro)" class="col-span-2 p-2.5 rounded-xl border border-slate-200 text-xs font-semibold" />
-          <input type="number" id="faultyQtyInput" min="1" value="1" required class="p-2.5 rounded-xl border border-slate-200 text-xs font-bold" />
-        </div>
-        <input type="text" id="faultyNoteInput" placeholder="Reason / Color (e.g. Black - Scratch)" class="w-full p-2.5 rounded-xl border border-slate-200 text-xs" />
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition bangla">
-          Add to Faulty List
+      <form id="pinForm" class="mt-5 space-y-4">
+        <input type="password" id="pinInput" maxlength="6" inputmode="numeric" placeholder="••••" 
+          class="w-full text-center text-2xl tracking-[0.5em] font-bold py-3 border-2 border-slate-200 rounded-xl focus:border-indigo-600 focus:outline-none" required />
+        <p id="pinError" class="text-xs text-red-600 font-medium hidden">ভুল PIN দিয়েছেন! আবার চেষ্টা করুন।</p>
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition shadow-lg shadow-indigo-200">
+          Unlock Inventory
         </button>
       </form>
     </div>
   </div>
 
-  <!-- Mobile Bottom Navigation Bar -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-40 grid grid-cols-4 h-16 px-1 shadow-lg">
-    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn tab-active flex flex-col items-center justify-center rounded-xl my-1 text-[11px] font-bold text-slate-500">
-      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-      </svg>
-      <span>Stock</span>
-    </button>
-    <button onclick="switchTab('stockout')" data-tab="stockout" class="nav-btn flex flex-col items-center justify-center rounded-xl my-1 text-[11px] font-bold text-slate-500">
-      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-      </svg>
-      <span>Stock Out</span>
-    </button>
-    <button onclick="switchTab('stockin')" data-tab="stockin" class="nav-btn flex flex-col items-center justify-center rounded-xl my-1 text-[11px] font-bold text-slate-500">
-      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-      </svg>
-      <span>Stock In</span>
-    </button>
-    <button onclick="switchTab('history')" data-tab="history" class="nav-btn flex flex-col items-center justify-center rounded-xl my-1 text-[11px] font-bold text-slate-500">
-      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-      </svg>
-      <span>History</span>
-    </button>
-  </nav>
+  <!-- Main App Container -->
+  <div id="appContainer" class="hidden min-h-screen flex flex-col">
+    
+    <!-- Top Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 bg-indigo-600 text-white rounded-xl flex items-center justify-center font-bold text-lg shadow-sm">S</div>
+          <div>
+            <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight">SARUBA Inventory</h1>
+            <p class="text-[11px] text-slate-500">স্মার্ট স্টক ও ইনভেন্টরি ম্যানেজমেন্ট সিস্টেম</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span> Connecting...
+          </span>
+          <button onclick="manualSync()" title="Sync Now" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg border border-slate-200 transition">
+            🔄
+          </button>
+          <button onclick="lockApp()" title="Lock App" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg border border-slate-200 transition">
+            🔒
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="max-w-6xl mx-auto px-4 flex overflow-x-auto no-scrollbar border-t border-slate-100">
+        <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-active px-4 py-3 text-sm whitespace-nowrap transition">
+          📊 Dashboard & Stock
+        </button>
+        <button onclick="switchTab('stockout')" id="tab-stockout" class="px-4 py-3 text-sm text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+          📤 Stock Out (পণ্য বের করুন)
+        </button>
+        <button onclick="switchTab('stockin')" id="tab-stockin" class="px-4 py-3 text-sm text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+          📥 Stock In (নতুন এন্ট্রি)
+        </button>
+        <button onclick="switchTab('history')" id="tab-history" class="px-4 py-3 text-sm text-slate-600 hover:text-slate-900 whitespace-nowrap transition">
+          📜 History & Backup
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+      <!-- Toast Notification -->
+      <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium flex items-center gap-2">
+        <span id="toastIcon">✅</span>
+        <span id="toastMsg">Updated!</span>
+      </div>
+
+      <!-- TAB 1: DASHBOARD & STOCK -->
+      <section id="view-dashboard" class="space-y-6">
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">মোট ভালো স্টক (Total Good)</p>
+            <p id="statTotalGood" class="text-2xl sm:text-3xl font-bold text-indigo-600 mt-1">0 ps</p>
+            <p class="text-[11px] text-slate-400 mt-1">বিক্রয়যোগ্য সব আইটেম</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">ব্যাক কভার (Back Covers)</p>
+            <p id="statCovers" class="text-2xl sm:text-3xl font-bold text-slate-800 mt-1">0 ps</p>
+            <p class="text-[11px] text-slate-400 mt-1">IP 13 PM – IP 17 PM</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">আউট অফ স্টক ভ্যারিয়েন্ট</p>
+            <p id="statOutOfStock" class="text-2xl sm:text-3xl font-bold text-red-600 mt-1">0</p>
+            <p class="text-[11px] text-slate-400 mt-1">যেগুলোর সংখ্যা ০ হয়ে গেছে</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">অন্যান্য / ফল্টি (Others)</p>
+            <p id="statOthers" class="text-2xl sm:text-3xl font-bold text-amber-600 mt-1">0 ps</p>
+            <p id="statOthersSub" class="text-[11px] text-slate-400 mt-1">Glass & Faulty</p>
+          </div>
+        </div>
+
+        <!-- Model-wise Quick Summary Pills -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">মডেলভিত্তিক বর্তমান স্টক (Model Summary)</h3>
+          <div id="modelSummaryGrid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5"></div>
+        </div>
+
+        <!-- Filter & Search Bar -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row gap-3 justify-between">
+            <div class="flex flex-wrap gap-2 flex-1">
+              <select id="filterCategory" onchange="renderInventoryTable()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:border-indigo-500">
+                <option value="ALL">সব ক্যাটাগরি (All Categories)</option>
+              </select>
+              <select id="filterModel" onchange="renderInventoryTable()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:border-indigo-500">
+                <option value="ALL">সব মডেল (All Models)</option>
+              </select>
+              <select id="filterStatus" onchange="renderInventoryTable()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:border-indigo-500">
+                <option value="ALL">সব স্ট্যাটাস (All)</option>
+                <option value="IN_STOCK">In Stock (> 0)</option>
+                <option value="LOW_STOCK">Low Stock (1-3 ps)</option>
+                <option value="OUT_OF_STOCK">Out of Stock (0 ps)</option>
+              </select>
+            </div>
+            <input type="text" id="searchInput" oninput="renderInventoryTable()" placeholder="কালার বা মডেল খুঁজুন..." 
+              class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-sm w-full sm:w-64 focus:outline-none focus:border-indigo-500" />
+          </div>
+
+          <!-- Inventory Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase bg-slate-50/80">
+                  <th class="py-3 px-3 rounded-tl-lg">ক্যাটাগরি</th>
+                  <th class="py-3 px-3">মডেল (Model)</th>
+                  <th class="py-3 px-3">কালার (Color)</th>
+                  <th class="py-3 px-3">স্টাইল / ধরন</th>
+                  <th class="py-3 px-3 text-center">বর্তমান স্টক</th>
+                  <th class="py-3 px-3 text-right rounded-tr-lg">কুইক অ্যাকশন</th>
+                </tr>
+              </thead>
+              <tbody id="inventoryTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: STOCK OUT -->
+      <section id="view-stockout" class="hidden max-w-xl mx-auto">
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+          <div>
+            <span class="inline-block px-2.5 py-1 bg-rose-100 text-rose-700 text-xs font-bold rounded-lg mb-2">STOCK OUT / অর্ডার ডেলিভারি</span>
+            <h2 class="text-xl font-bold text-slate-900">পণ্য স্টক থেকে বের করুন</h2>
+            <p class="text-xs text-slate-500 mt-1">এখানে শুধু সেই পণ্যগুলোই দেখাবে যেগুলোর স্টক বর্তমানে আছে (> 0)।</p>
+          </div>
+
+          <form id="stockOutForm" class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">১. ক্যাটাগরি নির্বাচন করুন</label>
+              <select id="outCategory" onchange="populateOutModels()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:border-indigo-600 focus:outline-none"></select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">২. মডেল নির্বাচন করুন (শুধুমাত্র স্টকে থাকা মডেল)</label>
+              <select id="outModel" onchange="populateOutVariants()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:border-indigo-600 focus:outline-none"></select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">৩. কালার ও স্টাইল নির্বাচন করুন</label>
+              <select id="outVariant" onchange="updateOutAvailableInfo()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:border-indigo-600 focus:outline-none"></select>
+            </div>
+
+            <!-- Live Stock Indicator Box -->
+            <div id="outAvailabilityBox" class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-between">
+              <span class="text-xs font-medium text-indigo-900">বর্তমানে স্টকে আছে:</span>
+              <span id="outAvailableCount" class="text-base font-bold text-indigo-700">0 ps</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">কয় পিস বের হবে?</label>
+                <input type="number" id="outQty" min="1" value="1" required 
+                  class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:border-indigo-600 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">নোট / কাস্টমার (ঐচ্ছিক)</label>
+                <input type="text" id="outNote" placeholder="যেমন: Order #102 / Dhaka" 
+                  class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none" />
+              </div>
+            </div>
+
+            <button type="submit" id="outSubmitBtn" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-3 rounded-xl transition shadow-lg shadow-rose-200">
+              Confirm Stock Out (স্টক কমান)
+            </button>
+          </form>
+
+          <!-- Zero Stock Warning List -->
+          <div class="pt-4 border-t border-slate-100">
+            <h4 class="text-xs font-bold text-red-600 uppercase mb-2">⚠️ যে পণ্যগুলো একদম শেষ (Out of Stock = 0):</h4>
+            <div id="zeroStockAlertList" class="text-xs text-slate-600 space-y-1 max-h-36 overflow-y-auto"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: STOCK IN -->
+      <section id="view-stockin" class="hidden max-w-xl mx-auto">
+        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+          <div>
+            <span class="inline-block px-2.5 py-1 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-lg mb-2">STOCK IN / ENTRY POINT</span>
+            <h2 class="text-xl font-bold text-slate-900">নতুন পণ্য বা স্টক এন্ট্রি করুন</h2>
+            <p class="text-xs text-slate-500 mt-1">আগের পণ্যে স্টক যোগ করুন অথবা সম্পূর্ণ নতুন ক্যাটাগরি ও পণ্য তৈরি করুন।</p>
+          </div>
+
+          <!-- Mode Toggle -->
+          <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+            <button type="button" onclick="setStockInMode('existing')" id="btnModeExisting" class="py-2 text-xs font-bold rounded-lg bg-white text-indigo-600 shadow-sm transition">
+              আগের পণ্যে স্টক যোগ
+            </button>
+            <button type="button" onclick="setStockInMode('new')" id="btnModeNew" class="py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition">
+              + নতুন প্রোডাক্ট / ক্যাটাগরি
+            </button>
+          </div>
+
+          <!-- Form A: Existing Product Restock -->
+          <form id="stockInExistingForm" class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">ক্যাটাগরি নির্বাচন করুন</label>
+              <select id="inCategory" onchange="populateInModels()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:border-indigo-600 focus:outline-none"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">মডেল নির্বাচন করুন</label>
+              <select id="inModel" onchange="populateInVariants()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:border-indigo-600 focus:outline-none"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">কালার ও স্টাইল নির্বাচন করুন</label>
+              <select id="inVariant" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:border-indigo-600 focus:outline-none"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">কয় পিস ঢুকলো? (+)</label>
+                <input type="number" id="inQty" min="1" value="5" required 
+                  class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:border-indigo-600 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">নোট / সাপ্লায়ার (ঐচ্ছিক)</label>
+                <input type="text" id="inNote" placeholder="যেমন: নতুন লট" 
+                  class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none" />
+              </div>
+            </div>
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl transition shadow-lg shadow-emerald-200">
+              Add Stock (স্টক যোগ করুন)
+            </button>
+          </form>
+
+          <!-- Form B: Brand New Product / Category -->
+          <form id="stockInNewForm" class="hidden space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">ক্যাটাগরির নাম (আগের নাম লিখতে পারেন বা নতুন দিন)</label>
+              <input type="text" id="newCatInput" list="categorySuggestions" placeholder="যেমন: Back Cover, Watch Strap, Charger" required 
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:border-indigo-600 focus:outline-none" />
+              <datalist id="categorySuggestions"></datalist>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">মডেল বা পণ্যের নাম</label>
+              <input type="text" id="newModelInput" placeholder="যেমন: IP 17 Pro Max বা Apple Watch Ultra" required 
+                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:border-indigo-600 focus:outline-none" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">কালার (Color)</label>
+                <input type="text" id="newColorInput" placeholder="যেমন: Titanium Gray" required 
+                  class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:border-indigo-600 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">স্টাইল / ধরন (Style)</label>
+                <input type="text" id="newStyleInput" placeholder="যেমন: Bottom Stand / Standard" value="Standard" required 
+                  class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:border-indigo-600 focus:outline-none" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">প্রাথমিক সংখ্যা (Quantity)</label>
+                <input type="number" id="newQtyInput" min="1" value="10" required 
+                  class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-bold focus:border-indigo-600 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">নোট (ঐচ্ছিক)</label>
+                <input type="text" id="newNoteInput" placeholder="New item added" 
+                  class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:border-indigo-600 focus:outline-none" />
+              </div>
+            </div>
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 rounded-xl transition shadow-lg shadow-indigo-200">
+              Create & Add to Inventory
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 4: HISTORY & BACKUP -->
+      <section id="view-history" class="hidden space-y-6">
+        <div class="grid md:grid-cols-2 gap-6">
+          <!-- Cloud Status Card -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <h3 class="font-bold text-slate-900 flex items-center gap-2">☁️ Real-Time Cloud Sync (Active)</h3>
+            <p class="text-xs text-slate-500">আপনার Firebase ডাটাবেস স্থায়ীভাবে যুক্ত করা আছে। ফোন বা পিসি থেকে যেকোনো আপডেট দিলেই সাথে সাথে অন্য ডিভাইসে সিঙ্ক হবে।</p>
+            <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-mono text-emerald-800 break-all">
+              https://saruba-inventory-default-rtdb.firebaseio.com
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button onclick="manualSync()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">
+                🔄 Force Sync Now
+              </button>
+              <button onclick="pullFromFirebase()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold px-4 py-2.5 rounded-xl transition">
+                ⬇️ Pull Latest Data
+              </button>
+            </div>
+          </div>
+
+          <!-- Export & Security -->
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <h3 class="font-bold text-slate-900 flex items-center gap-2">🔒 Backup & Security Settings</h3>
+            <p class="text-xs text-slate-500">নিরাপত্তার জন্য ব্যাকআপ ডাউনলোড করে রাখুন এবং প্রয়োজনে লগইন PIN পরিবর্তন করুন।</p>
+            
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="exportCSV()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold py-2.5 px-2 rounded-xl transition text-center">
+                📊 Export Excel (CSV)
+              </button>
+              <button onclick="exportJSON()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold py-2.5 px-2 rounded-xl transition text-center">
+                💾 Backup JSON
+              </button>
+              <label class="bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold py-2.5 px-2 rounded-xl transition text-center cursor-pointer">
+                📂 Restore JSON
+                <input type="file" id="restoreFile" accept=".json" onchange="importJSON(event)" class="hidden" />
+              </label>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex items-center gap-2">
+              <input type="password" id="newPinInput" maxlength="6" inputmode="numeric" placeholder="New PIN (4-6 digits)" 
+                class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:border-indigo-600 focus:outline-none" />
+              <button onclick="changePin()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-xl transition">
+                Change PIN
+              </button>
+              <button onclick="resetToInitialData()" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-semibold px-3 py-2 rounded-xl transition">
+                Reset Initial 275
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transaction History Log -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-bold text-slate-900">লেনদেনের ইতিহাস (Stock In / Out History)</h3>
+              <p class="text-xs text-slate-500">কবে, কয়টা পণ্য ঢুকলো বা বের হলো তার বিস্তারিত রেকর্ড</p>
+            </div>
+            <select id="logFilter" onchange="renderLogs()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-medium">
+              <option value="ALL">All Logs (সব রেকর্ড)</option>
+              <option value="IN">Stock In (+)</option>
+              <option value="OUT">Stock Out (-)</option>
+            </select>
+          </div>
+          <div id="logsContainer" class="divide-y divide-slate-100 max-h-96 overflow-y-auto text-sm"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
 
   <script>
-    // =========================================================================
-    // 1. INITIAL EXACT INVENTORY DATA (268 Covers + 7 Privacy Glass + 2 Faulty)
-    // =========================================================================
+    // Hardcoded Firebase Database URL
+    const FIXED_FIREBASE_URL = "https://saruba-inventory-default-rtdb.firebaseio.com";
+
+    // Initial Pre-loaded Inventory Data (Exact 268 Back Covers + 7 Privacy Glass + 2 Faulty)
     const INITIAL_INVENTORY = [
-      // IP 13 Pro Max (Total: 46)
-      { id: '13pm-brown-bs', category: 'Back Cover', model: 'IP 13 Pro Max', color: 'Brown', style: 'Bottom Stand', stock: 5 },
-      { id: '13pm-purple-bs', category: 'Back Cover', model: 'IP 13 Pro Max', color: 'Purple', style: 'Bottom Stand', stock: 4 },
-      { id: '13pm-black-bs', category: 'Back Cover', model: 'IP 13 Pro Max', color: 'Black', style: 'Bottom Stand', stock: 5 },
-      { id: '13pm-black-cir', category: 'Back Cover', model: 'IP 13 Pro Max', color: 'Black', style: 'Circular', stock: 5 },
-      { id: '13pm-ash-bs', category: 'Back Cover', model: 'IP 13 Pro Max', color: 'Ash (Harsh)', style: 'Bottom Stand', stock: 5 },
-      { id: '13pm-dblue-bs', category: 'Back Cover', model: 'IP 13 Pro Max', color: 'Dark Blue', style: 'Bottom Stand', stock: 4 },
-      { id: '13pm-dblue-cir', category: 'Back Cover', model: 'IP 13 Pro Max', color: 'Dark Blue', style: 'Circular', stock: 5 },
-      { id: '13pm-pash-cir', category: 'Back Cover', model: 'IP 13 Pro Max', color: 'Plain Ash', style: 'Circular', stock: 4 },
-      { id: '13pm-orange-cir', category: 'Back Cover', model: 'IP 13 Pro Max', color: 'Orange', style: 'Circular', stock: 5 },
-      { id: '13pm-clay-cir', category: 'Back Cover', model: 'IP 13 Pro Max', color: 'Classic Clay', style: 'Circular', stock: 4 },
+      // IP 13 Pro Max (46)
+      { id: "13pm-brn-bs", category: "Back Cover", model: "IP 13 Pro Max", color: "Brown", style: "Bottom Stand", stock: 5 },
+      { id: "13pm-pur-bs", category: "Back Cover", model: "IP 13 Pro Max", color: "Purple", style: "Bottom Stand", stock: 4 },
+      { id: "13pm-blk-bs", category: "Back Cover", model: "IP 13 Pro Max", color: "Black", style: "Bottom Stand", stock: 5 },
+      { id: "13pm-blk-cr", category: "Back Cover", model: "IP 13 Pro Max", color: "Black", style: "Circular", stock: 5 },
+      { id: "13pm-ash-bs", category: "Back Cover", model: "IP 13 Pro Max", color: "Ash (Harsh)", style: "Bottom Stand", stock: 5 },
+      { id: "13pm-dbl-bs", category: "Back Cover", model: "IP 13 Pro Max", color: "Dark Blue", style: "Bottom Stand", stock: 4 },
+      { id: "13pm-dbl-cr", category: "Back Cover", model: "IP 13 Pro Max", color: "Dark Blue", style: "Circular", stock: 5 },
+      { id: "13pm-pas-cr", category: "Back Cover", model: "IP 13 Pro Max", color: "Plain Ash", style: "Circular", stock: 4 },
+      { id: "13pm-org-cr", category: "Back Cover", model: "IP 13 Pro Max", color: "Orange", style: "Circular", stock: 5 },
+      { id: "13pm-ccl-cr", category: "Back Cover", model: "IP 13 Pro Max", color: "Classic Clay", style: "Circular", stock: 4 },
 
-      // IP 14 Pro Max (Total: 44)
-      { id: '14pm-orange-cir', category: 'Back Cover', model: 'IP 14 Pro Max', color: 'Orange', style: 'Circular', stock: 5 },
-      { id: '14pm-clay-cir', category: 'Back Cover', model: 'IP 14 Pro Max', color: 'Classic Clay', style: 'Circular', stock: 5 },
-      { id: '14pm-black-bs', category: 'Back Cover', model: 'IP 14 Pro Max', color: 'Black', style: 'Bottom Stand', stock: 5 },
-      { id: '14pm-black-cir', category: 'Back Cover', model: 'IP 14 Pro Max', color: 'Black', style: 'Circular', stock: 4 },
-      { id: '14pm-brown-bs', category: 'Back Cover', model: 'IP 14 Pro Max', color: 'Brown', style: 'Bottom Stand', stock: 4 },
-      { id: '14pm-ash-bs', category: 'Back Cover', model: 'IP 14 Pro Max', color: 'Ash / Harsh Ash', style: 'Bottom Stand', stock: 7 },
-      { id: '14pm-ash-cir', category: 'Back Cover', model: 'IP 14 Pro Max', color: 'Ash / Harsh Ash', style: 'Circular', stock: 4 },
-      { id: '14pm-dblue-bs', category: 'Back Cover', model: 'IP 14 Pro Max', color: 'Dark Blue', style: 'Bottom Stand', stock: 6 },
-      { id: '14pm-dblue-cir', category: 'Back Cover', model: 'IP 14 Pro Max', color: 'Dark Blue', style: 'Circular', stock: 4 },
+      // IP 14 Pro Max (44)
+      { id: "14pm-org-cr", category: "Back Cover", model: "IP 14 Pro Max", color: "Orange", style: "Circular", stock: 5 },
+      { id: "14pm-ccl-cr", category: "Back Cover", model: "IP 14 Pro Max", color: "Classic Clay", style: "Circular", stock: 5 },
+      { id: "14pm-blk-bs", category: "Back Cover", model: "IP 14 Pro Max", color: "Black", style: "Bottom Stand", stock: 5 },
+      { id: "14pm-blk-cr", category: "Back Cover", model: "IP 14 Pro Max", color: "Black", style: "Circular", stock: 4 },
+      { id: "14pm-brn-bs", category: "Back Cover", model: "IP 14 Pro Max", color: "Brown", style: "Bottom Stand", stock: 4 },
+      { id: "14pm-ash-bs", category: "Back Cover", model: "IP 14 Pro Max", color: "Ash / Harsh Ash", style: "Bottom Stand", stock: 7 },
+      { id: "14pm-ash-cr", category: "Back Cover", model: "IP 14 Pro Max", color: "Ash / Harsh Ash", style: "Circular", stock: 4 },
+      { id: "14pm-dbl-bs", category: "Back Cover", model: "IP 14 Pro Max", color: "Dark Blue", style: "Bottom Stand", stock: 6 },
+      { id: "14pm-dbl-cr", category: "Back Cover", model: "IP 14 Pro Max", color: "Dark Blue", style: "Circular", stock: 4 },
 
-      // IP 15 Pro (Total: 47)
-      { id: '15p-ash-bs', category: 'Back Cover', model: 'IP 15 Pro', color: 'Ash', style: 'Bottom Stand', stock: 5 },
-      { id: '15p-blue-bs', category: 'Back Cover', model: 'IP 15 Pro', color: 'Blue / Dark Blue', style: 'Bottom Stand', stock: 4 },
-      { id: '15p-pash-cir', category: 'Back Cover', model: 'IP 15 Pro', color: 'Plain Ash', style: 'Circular', stock: 5 },
-      { id: '15p-brown-bs', category: 'Back Cover', model: 'IP 15 Pro', color: 'Classic Brown', style: 'Bottom Stand', stock: 4 },
-      { id: '15p-purple-bs', category: 'Back Cover', model: 'IP 15 Pro', color: 'Purple', style: 'Bottom Stand', stock: 5 },
-      { id: '15p-black-bs', category: 'Back Cover', model: 'IP 15 Pro', color: 'Black', style: 'Bottom Stand', stock: 9 },
-      { id: '15p-black-cir', category: 'Back Cover', model: 'IP 15 Pro', color: 'Black', style: 'Circular', stock: 5 },
-      { id: '15p-orange-cir', category: 'Back Cover', model: 'IP 15 Pro', color: 'Orange', style: 'Circular', stock: 5 },
-      { id: '15p-clay-cir', category: 'Back Cover', model: 'IP 15 Pro', color: 'Classic Clay', style: 'Circular', stock: 5 },
+      // IP 15 Pro (47)
+      { id: "15p-ash-bs", category: "Back Cover", model: "IP 15 Pro", color: "Ash", style: "Bottom Stand", stock: 5 },
+      { id: "15p-dbl-bs", category: "Back Cover", model: "IP 15 Pro", color: "Blue / Dark Blue", style: "Bottom Stand", stock: 4 },
+      { id: "15p-pas-cr", category: "Back Cover", model: "IP 15 Pro", color: "Plain Ash", style: "Circular", stock: 5 },
+      { id: "15p-brn-bs", category: "Back Cover", model: "IP 15 Pro", color: "Classic Brown", style: "Bottom Stand", stock: 4 },
+      { id: "15p-pur-bs", category: "Back Cover", model: "IP 15 Pro", color: "Purple", style: "Bottom Stand", stock: 5 },
+      { id: "15p-blk-bs", category: "Back Cover", model: "IP 15 Pro", color: "Black", style: "Bottom Stand", stock: 9 },
+      { id: "15p-blk-cr", category: "Back Cover", model: "IP 15 Pro", color: "Black", style: "Circular", stock: 5 },
+      { id: "15p-org-cr", category: "Back Cover", model: "IP 15 Pro", color: "Orange", style: "Circular", stock: 5 },
+      { id: "15p-ccl-cr", category: "Back Cover", model: "IP 15 Pro", color: "Classic Clay", style: "Circular", stock: 5 },
 
-      // IP 15 Pro Max (Total: 3)
-      { id: '15pm-pash-cir', category: 'Back Cover', model: 'IP 15 Pro Max', color: 'Plain Ash', style: 'Circular', stock: 3 },
+      // IP 15 Pro Max (3)
+      { id: "15pm-pas-cr", category: "Back Cover", model: "IP 15 Pro Max", color: "Plain Ash", style: "Circular", stock: 3 },
 
-      // IP 16 Pro (Total: 49)
-      { id: '16p-purple-bs', category: 'Back Cover', model: 'IP 16 Pro', color: 'Purple', style: 'Bottom Stand', stock: 5 },
-      { id: '16p-orange-cir', category: 'Back Cover', model: 'IP 16 Pro', color: 'Orange', style: 'Circular', stock: 5 },
-      { id: '16p-black-bs', category: 'Back Cover', model: 'IP 16 Pro', color: 'Black', style: 'Bottom Stand', stock: 5 },
-      { id: '16p-black-cir', category: 'Back Cover', model: 'IP 16 Pro', color: 'Black', style: 'Circular', stock: 5 },
-      { id: '16p-ash-bs', category: 'Back Cover', model: 'IP 16 Pro', color: 'Ash (Harsh)', style: 'Bottom Stand', stock: 5 },
-      { id: '16p-clay-cir', category: 'Back Cover', model: 'IP 16 Pro', color: 'Clay Classic', style: 'Circular', stock: 4 },
-      { id: '16p-brown-bs', category: 'Back Cover', model: 'IP 16 Pro', color: 'Brown', style: 'Bottom Stand', stock: 5 },
-      { id: '16p-pash-cir', category: 'Back Cover', model: 'IP 16 Pro', color: 'Plain Ash', style: 'Circular', stock: 5 },
-      { id: '16p-dblue-bs', category: 'Back Cover', model: 'IP 16 Pro', color: 'Dark Blue', style: 'Bottom Stand', stock: 5 },
-      { id: '16p-dblue-cir', category: 'Back Cover', model: 'IP 16 Pro', color: 'Dark Blue', style: 'Circular', stock: 5 },
+      // IP 16 Pro (49)
+      { id: "16p-pur-bs", category: "Back Cover", model: "IP 16 Pro", color: "Purple", style: "Bottom Stand", stock: 5 },
+      { id: "16p-org-cr", category: "Back Cover", model: "IP 16 Pro", color: "Orange", style: "Circular", stock: 5 },
+      { id: "16p-blk-bs", category: "Back Cover", model: "IP 16 Pro", color: "Black", style: "Bottom Stand", stock: 5 },
+      { id: "16p-blk-cr", category: "Back Cover", model: "IP 16 Pro", color: "Black", style: "Circular", stock: 5 },
+      { id: "16p-ash-bs", category: "Back Cover", model: "IP 16 Pro", color: "Ash (Harsh)", style: "Bottom Stand", stock: 5 },
+      { id: "16p-ccl-cr", category: "Back Cover", model: "IP 16 Pro", color: "Clay Classic", style: "Circular", stock: 4 },
+      { id: "16p-brn-bs", category: "Back Cover", model: "IP 16 Pro", color: "Brown", style: "Bottom Stand", stock: 5 },
+      { id: "16p-pas-cr", category: "Back Cover", model: "IP 16 Pro", color: "Plain Ash", style: "Circular", stock: 5 },
+      { id: "16p-dbl-bs", category: "Back Cover", model: "IP 16 Pro", color: "Dark Blue", style: "Bottom Stand", stock: 5 },
+      { id: "16p-dbl-cr", category: "Back Cover", model: "IP 16 Pro", color: "Dark Blue", style: "Circular", stock: 5 },
 
-      // IP 16 Pro Max (Total: 38)
-      { id: '16pm-purple-bs', category: 'Back Cover', model: 'IP 16 Pro Max', color: 'Purple', style: 'Bottom Stand', stock: 4 },
-      { id: '16pm-black-bs', category: 'Back Cover', model: 'IP 16 Pro Max', color: 'Black', style: 'Bottom Stand', stock: 4 },
-      { id: '16pm-black-cir', category: 'Back Cover', model: 'IP 16 Pro Max', color: 'Black', style: 'Circular', stock: 3 },
-      { id: '16pm-clay-cir', category: 'Back Cover', model: 'IP 16 Pro Max', color: 'Classic Clay', style: 'Circular', stock: 4 },
-      { id: '16pm-ash-bs', category: 'Back Cover', model: 'IP 16 Pro Max', color: 'Ash', style: 'Bottom Stand', stock: 3 },
-      { id: '16pm-ash-cir', category: 'Back Cover', model: 'IP 16 Pro Max', color: 'Ash', style: 'Circular', stock: 3 },
-      { id: '16pm-dblue-bs', category: 'Back Cover', model: 'IP 16 Pro Max', color: 'Dark Blue', style: 'Bottom Stand', stock: 4 },
-      { id: '16pm-dblue-cir', category: 'Back Cover', model: 'IP 16 Pro Max', color: 'Dark Blue', style: 'Circular', stock: 4 },
-      { id: '16pm-orange-cir', category: 'Back Cover', model: 'IP 16 Pro Max', color: 'Orange', style: 'Circular', stock: 5 },
-      { id: '16pm-brown-bs', category: 'Back Cover', model: 'IP 16 Pro Max', color: 'Brown', style: 'Bottom Stand', stock: 4 },
+      // IP 16 Pro Max (38)
+      { id: "16pm-pur-bs", category: "Back Cover", model: "IP 16 Pro Max", color: "Purple", style: "Bottom Stand", stock: 4 },
+      { id: "16pm-blk-bs", category: "Back Cover", model: "IP 16 Pro Max", color: "Black", style: "Bottom Stand", stock: 4 },
+      { id: "16pm-blk-cr", category: "Back Cover", model: "IP 16 Pro Max", color: "Black", style: "Circular", stock: 3 },
+      { id: "16pm-ccl-cr", category: "Back Cover", model: "IP 16 Pro Max", color: "Classic Clay", style: "Circular", stock: 4 },
+      { id: "16pm-ash-bs", category: "Back Cover", model: "IP 16 Pro Max", color: "Ash", style: "Bottom Stand", stock: 3 },
+      { id: "16pm-ash-cr", category: "Back Cover", model: "IP 16 Pro Max", color: "Ash", style: "Circular", stock: 3 },
+      { id: "16pm-dbl-bs", category: "Back Cover", model: "IP 16 Pro Max", color: "Dark Blue", style: "Bottom Stand", stock: 4 },
+      { id: "16pm-dbl-cr", category: "Back Cover", model: "IP 16 Pro Max", color: "Dark Blue", style: "Circular", stock: 4 },
+      { id: "16pm-org-cr", category: "Back Cover", model: "IP 16 Pro Max", color: "Orange", style: "Circular", stock: 5 },
+      { id: "16pm-brn-bs", category: "Back Cover", model: "IP 16 Pro Max", color: "Brown", style: "Bottom Stand", stock: 4 },
 
-      // IP 17 Pro (Total: 18)
-      { id: '17p-purple-bs', category: 'Back Cover', model: 'IP 17 Pro', color: 'Purple Dark', style: 'Bottom Stand', stock: 3 },
-      { id: '17p-orange-bs', category: 'Back Cover', model: 'IP 17 Pro', color: 'Orange', style: 'Bottom Stand', stock: 3 },
-      { id: '17p-brown-bs', category: 'Back Cover', model: 'IP 17 Pro', color: 'Brown', style: 'Bottom Stand', stock: 5 },
-      { id: '17p-ash-bs', category: 'Back Cover', model: 'IP 17 Pro', color: 'Ash', style: 'Bottom Stand', stock: 4 },
-      { id: '17p-black-bs', category: 'Back Cover', model: 'IP 17 Pro', color: 'Black', style: 'Bottom Stand', stock: 2 },
-      { id: '17p-dblue-bs', category: 'Back Cover', model: 'IP 17 Pro', color: 'Dark Blue', style: 'Bottom Stand', stock: 1 },
+      // IP 17 Pro (18)
+      { id: "17p-pur-bs", category: "Back Cover", model: "IP 17 Pro", color: "Purple Dark", style: "Bottom Stand", stock: 3 },
+      { id: "17p-org-bs", category: "Back Cover", model: "IP 17 Pro", color: "Orange", style: "Bottom Stand", stock: 3 },
+      { id: "17p-brn-bs", category: "Back Cover", model: "IP 17 Pro", color: "Brown", style: "Bottom Stand", stock: 5 },
+      { id: "17p-ash-bs", category: "Back Cover", model: "IP 17 Pro", color: "Ash", style: "Bottom Stand", stock: 4 },
+      { id: "17p-blk-bs", category: "Back Cover", model: "IP 17 Pro", color: "Black", style: "Bottom Stand", stock: 2 },
+      { id: "17p-dbl-bs", category: "Back Cover", model: "IP 17 Pro", color: "Dark Blue", style: "Bottom Stand", stock: 1 },
 
-      // IP 17 Pro Max (Total: 23)
-      { id: '17pm-orange-bs', category: 'Back Cover', model: 'IP 17 Pro Max', color: 'Orange', style: 'Bottom Stand', stock: 3 },
-      { id: '17pm-orange-cir', category: 'Back Cover', model: 'IP 17 Pro Max', color: 'Orange', style: 'Circular', stock: 2 },
-      { id: '17pm-brown-bs', category: 'Back Cover', model: 'IP 17 Pro Max', color: 'Brown', style: 'Bottom Stand', stock: 1 },
-      { id: '17pm-ash-bs', category: 'Back Cover', model: 'IP 17 Pro Max', color: 'Ash Harsh', style: 'Bottom Stand', stock: 3 },
-      { id: '17pm-pash-cir', category: 'Back Cover', model: 'IP 17 Pro Max', color: 'Plain Ash', style: 'Circular', stock: 2 },
-      { id: '17pm-dblue-bs', category: 'Back Cover', model: 'IP 17 Pro Max', color: 'Dark Blue', style: 'Bottom Stand', stock: 3 },
-      { id: '17pm-dblue-cir', category: 'Back Cover', model: 'IP 17 Pro Max', color: 'Dark Blue', style: 'Circular', stock: 3 },
-      { id: '17pm-clay-cir', category: 'Back Cover', model: 'IP 17 Pro Max', color: 'Classic Clay', style: 'Circular', stock: 3 },
-      { id: '17pm-black-bs', category: 'Back Cover', model: 'IP 17 Pro Max', color: 'Black', style: 'Bottom Stand', stock: 2 },
-      { id: '17pm-black-cir', category: 'Back Cover', model: 'IP 17 Pro Max', color: 'Black', style: 'Circular', stock: 1 },
+      // IP 17 Pro Max (23)
+      { id: "17pm-org-bs", category: "Back Cover", model: "IP 17 Pro Max", color: "Orange", style: "Bottom Stand", stock: 3 },
+      { id: "17pm-org-cr", category: "Back Cover", model: "IP 17 Pro Max", color: "Orange", style: "Circular", stock: 2 },
+      { id: "17pm-brn-bs", category: "Back Cover", model: "IP 17 Pro Max", color: "Brown", style: "Bottom Stand", stock: 1 },
+      { id: "17pm-ash-bs", category: "Back Cover", model: "IP 17 Pro Max", color: "Ash Harsh", style: "Bottom Stand", stock: 3 },
+      { id: "17pm-pas-cr", category: "Back Cover", model: "IP 17 Pro Max", color: "Plain Ash", style: "Circular", stock: 2 },
+      { id: "17pm-dbl-bs", category: "Back Cover", model: "IP 17 Pro Max", color: "Dark Blue", style: "Bottom Stand", stock: 3 },
+      { id: "17pm-dbl-cr", category: "Back Cover", model: "IP 17 Pro Max", color: "Dark Blue", style: "Circular", stock: 3 },
+      { id: "17pm-ccl-cr", category: "Back Cover", model: "IP 17 Pro Max", color: "Classic Clay", style: "Circular", stock: 3 },
+      { id: "17pm-blk-bs", category: "Back Cover", model: "IP 17 Pro Max", color: "Black", style: "Bottom Stand", stock: 2 },
+      { id: "17pm-blk-cr", category: "Back Cover", model: "IP 17 Pro Max", color: "Black", style: "Circular", stock: 1 },
 
-      // Screen Protector (Total: 7)
-      { id: 'sp-privacy-std', category: 'Screen Protector', model: 'Universal / Standard', color: 'Privacy Glass', style: 'Standard', stock: 7 }
+      // Others
+      { id: "glass-priv-std", category: "Privacy Glass", model: "Universal / iPhone", color: "Privacy Black", style: "Standard", stock: 7 },
+      { id: "faulty-14pm", category: "Faulty / Damaged", model: "IP 14 Pro Max", color: "Mixed", style: "Defective", stock: 1 },
+      { id: "faulty-17pm", category: "Faulty / Damaged", model: "IP 17 Pro Max", color: "Mixed", style: "Defective", stock: 1 }
     ];
 
-    const INITIAL_FAULTY = [
-      { id: 'f-1', model: 'IP 14 Pro Max', qty: 1, note: 'Initial Faulty Unit (Notebook)' },
-      { id: 'f-2', model: 'IP 17 Pro Max', qty: 1, note: 'Initial Faulty Unit (Notebook)' }
-    ];
+    // App State
+    let inventory = [];
+    let logs = [];
+    let appPin = localStorage.getItem("saruba_pin") || "1234";
+    let syncTimer = null;
 
-    // =========================================================================
-    // 2. APPLICATION STATE & PERSISTENCE
-    // =========================================================================
-    const STORAGE_KEY = 'saruba_inventory_state_v1';
-    const PIN_KEY = 'saruba_inventory_pin_v1';
-    const FB_URL_KEY = 'saruba_firebase_url_v1';
-
-    let appState = {
-      items: [],
-      transactions: [],
-      faulty: [],
-      lastUpdated: null
-    };
-
-    function loadState() {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        try {
-          appState = JSON.parse(saved);
-          if (!appState.items || !appState.items.length) throw new Error('Empty items');
-        } catch (e) {
-          initDefaultState();
-        }
+    // Initialize Data
+    function loadLocalData() {
+      const savedInv = localStorage.getItem("saruba_inventory_v1");
+      const savedLogs = localStorage.getItem("saruba_logs_v1");
+      if (savedInv) {
+        inventory = JSON.parse(savedInv);
       } else {
-        initDefaultState();
+        inventory = JSON.parse(JSON.stringify(INITIAL_INVENTORY));
+        localStorage.setItem("saruba_inventory_v1", JSON.stringify(inventory));
       }
+      logs = savedLogs ? JSON.parse(savedLogs) : [];
     }
 
-    function initDefaultState() {
-      appState = {
-        items: JSON.parse(JSON.stringify(INITIAL_INVENTORY)),
-        transactions: [
-          {
-            id: 'tx-init',
-            type: 'IN',
-            category: 'All Categories',
-            model: 'Initial Master Stock',
-            color: '268 Covers + 7 Privacy Glass',
-            style: 'Opening Balance',
-            qty: 275,
-            note: 'Initial Notebook Inventory Loaded',
-            timestamp: new Date().toISOString()
-          }
-        ],
-        faulty: JSON.parse(JSON.stringify(INITIAL_FAULTY)),
-        lastUpdated: new Date().toISOString()
-      };
-      saveState(false);
-    }
-
-    async function saveState(syncCloud = true) {
-      appState.lastUpdated = new Date().toISOString();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    async function saveData(pushCloud = true) {
+      localStorage.setItem("saruba_inventory_v1", JSON.stringify(inventory));
+      localStorage.setItem("saruba_logs_v1", JSON.stringify(logs));
       refreshAllUI();
-      if (syncCloud) {
+      if (pushCloud) {
         await pushToFirebase();
       }
     }
 
-    // =========================================================================
-    // 3. PIN SECURITY LOCK
-    // =========================================================================
-    function getSavedPin() {
-      return localStorage.getItem(PIN_KEY) || '1234';
-    }
-
-    function unlockApp() {
-      const input = document.getElementById('pinInput').value.trim();
-      if (input === getSavedPin()) {
-        document.getElementById('pinLockOverlay').classList.add('hidden');
-        document.getElementById('pinError').classList.add('hidden');
-        document.getElementById('pinInput').value = '';
-        sessionStorage.setItem('saruba_unlocked', 'true');
-        const fbUrl = localStorage.getItem(FB_URL_KEY);
-        if (fbUrl) pullFromFirebase(false);
+    // Security / PIN Logic
+    document.getElementById("pinForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const entered = document.getElementById("pinInput").value.trim();
+      if (entered === appPin) {
+        document.getElementById("lockScreen").classList.add("hidden");
+        document.getElementById("appContainer").classList.remove("hidden");
+        document.getElementById("pinInput").value = "";
+        document.getElementById("pinError").classList.add("hidden");
+        
+        // Auto-sync on unlock
+        await initialCloudSync();
+        startAutoSync();
       } else {
-        document.getElementById('pinError').classList.remove('hidden');
+        document.getElementById("pinError").classList.remove("hidden");
       }
-    }
+    });
 
     function lockApp() {
-      sessionStorage.removeItem('saruba_unlocked');
-      document.getElementById('pinLockOverlay').classList.remove('hidden');
-      document.getElementById('pinInput').focus();
+      document.getElementById("lockScreen").classList.remove("hidden");
+      document.getElementById("appContainer").classList.add("hidden");
+      if (syncTimer) clearInterval(syncTimer);
     }
 
     function changePin() {
-      const newPin = document.getElementById('newPinInput').value.trim();
-      if (newPin.length < 4) {
-        showToast('PIN কমপক্ষে ৪ সংখ্যার হতে হবে!', 'error');
+      const val = document.getElementById("newPinInput").value.trim();
+      if (val.length < 4 || isNaN(val)) {
+        showToast("৪ থেকে ৬ সংখ্যার PIN দিন", "⚠️");
         return;
       }
-      localStorage.setItem(PIN_KEY, newPin);
-      document.getElementById('newPinInput').value = '';
-      showToast('নতুন PIN সফলভাবে সেট হয়েছে!', 'success');
+      appPin = val;
+      localStorage.setItem("saruba_pin", appPin);
+      document.getElementById("newPinInput").value = "";
+      showToast("নতুন PIN সেভ হয়েছে!", "🔒");
     }
 
-    // =========================================================================
-    // 4. NAVIGATION & UI REFRESH
-    // =========================================================================
-    function switchTab(tabName) {
-      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
-      document.getElementById('tab-' + tabName).classList.remove('hidden');
-
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        if (btn.dataset.tab === tabName) {
-          btn.classList.add('tab-active');
-        } else {
-          btn.classList.remove('tab-active');
-        }
+    // Navigation Tabs
+    function switchTab(tab) {
+      ["dashboard", "stockout", "stockin", "history"].forEach(t => {
+        document.getElementById(`view-${t}`).classList.add("hidden");
+        const btn = document.getElementById(`tab-${t}`);
+        btn.classList.remove("tab-active");
+        btn.classList.add("text-slate-600");
       });
+      document.getElementById(`view-${tab}`).classList.remove("hidden");
+      const activeBtn = document.getElementById(`tab-${tab}`);
+      activeBtn.classList.add("tab-active");
+      activeBtn.classList.remove("text-slate-600");
 
-      if (tabName === 'stockout') initStockOutForm();
-      if (tabName === 'stockin') initStockInForm();
-      if (tabName === 'history') renderHistory();
+      if (tab === "stockout") initStockOutDropdowns();
+      if (tab === "stockin") initStockInDropdowns();
     }
 
+    // Toast Helper
+    function showToast(msg, icon = "✅") {
+      const toast = document.getElementById("toast");
+      document.getElementById("toastMsg").textContent = msg;
+      document.getElementById("toastIcon").textContent = icon;
+      toast.classList.remove("translate-y-20", "opacity-0");
+      setTimeout(() => {
+        toast.classList.add("translate-y-20", "opacity-0");
+      }, 2800);
+    }
+
+    // Render Dashboard Stats & Table
     function refreshAllUI() {
-      updateKPIs();
-      populateFilterDropdowns();
-      renderModelSummaryBar();
-      renderInventory();
-      initStockOutForm();
-      initStockInForm();
-      renderHistory();
-      renderFaultyList();
-    }
+      let totalGood = 0;
+      let totalCovers = 0;
+      let outOfStockCount = 0;
+      let privacyCount = 0;
+      let faultyCount = 0;
 
-    function updateKPIs() {
-      const totalStock = appState.items.reduce((sum, item) => sum + Number(item.stock), 0);
-      const backCovers = appState.items
-        .filter(i => i.category === 'Back Cover')
-        .reduce((sum, item) => sum + Number(item.stock), 0);
-      const lowStockCount = appState.items.filter(i => i.stock > 0 && i.stock < 3).length;
-      const outOfStockCount = appState.items.filter(i => i.stock === 0).length;
-      const faultyCount = appState.faulty.reduce((sum, f) => sum + Number(f.qty), 0);
-
-      document.getElementById('kpiTotalStock').textContent = totalStock;
-      document.getElementById('kpiBackCovers').textContent = backCovers;
-      document.getElementById('kpiLowStock').textContent = lowStockCount;
-      document.getElementById('kpiOutOfStock').textContent = outOfStockCount;
-      document.getElementById('kpiFaultyStock').textContent = faultyCount;
-    }
-
-    // =========================================================================
-    // 5. DASHBOARD & FILTERING
-    // =========================================================================
-    function populateFilterDropdowns() {
-      const catSelect = document.getElementById('filterCategory');
-      const currentCat = catSelect.value;
-      const categories = [...new Set(appState.items.map(i => i.category))];
-
-      catSelect.innerHTML = `<option value="ALL">All Categories (সব ক্যাটাগরি)</option>` +
-        categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-
-      if (categories.includes(currentCat)) catSelect.value = currentCat;
-      updateModelFilterOptions();
-    }
-
-    function updateModelFilterOptions() {
-      const selectedCat = document.getElementById('filterCategory').value;
-      const modelSelect = document.getElementById('filterModel');
-      const currentModel = modelSelect.value;
-
-      const filteredByCat = selectedCat === 'ALL'
-        ? appState.items
-        : appState.items.filter(i => i.category === selectedCat);
-
-      const models = [...new Set(filteredByCat.map(i => i.model))];
-      modelSelect.innerHTML = `<option value="ALL">All Models (সব মডেল)</option>` +
-        models.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
-
-      if (models.includes(currentModel)) modelSelect.value = currentModel;
-    }
-
-    function renderModelSummaryBar() {
-      const container = document.getElementById('modelSummaryBar');
       const modelTotals = {};
-      appState.items.forEach(item => {
-        if (!modelTotals[item.model]) modelTotals[item.model] = 0;
-        modelTotals[item.model] += Number(item.stock);
+
+      inventory.forEach(item => {
+        if (item.category === "Faulty / Damaged") {
+          faultyCount += item.stock;
+        } else {
+          totalGood += item.stock;
+          if (item.category === "Back Cover") {
+            totalCovers += item.stock;
+            modelTotals[item.model] = (modelTotals[item.model] || 0) + item.stock;
+          } else if (item.category === "Privacy Glass") {
+            privacyCount += item.stock;
+          }
+        }
+        if (item.stock === 0) outOfStockCount++;
       });
 
-      container.innerHTML = Object.entries(modelTotals).map(([model, qty]) => {
-        const isZero = qty === 0;
-        const badgeClass = isZero
-          ? 'bg-rose-50 text-rose-700 border-rose-200'
-          : 'bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border-slate-200';
-        return `
-          <button onclick="quickFilterModel('${escapeHtml(model)}')"
-            class="shrink-0 px-3 py-1.5 rounded-lg border font-semibold transition flex items-center gap-1.5 ${badgeClass}">
-            <span>${escapeHtml(model)}:</span>
-            <span class="font-extrabold">${qty}</span>
-          </button>
+      document.getElementById("statTotalGood").textContent = `${totalGood} ps`;
+      document.getElementById("statCovers").textContent = `${totalCovers} ps`;
+      document.getElementById("statOutOfStock").textContent = `${outOfStockCount}`;
+      document.getElementById("statOthers").textContent = `${privacyCount + faultyCount} ps`;
+      document.getElementById("statOthersSub").textContent = `Glass: ${privacyCount} | Faulty: ${faultyCount}`;
+
+      // Render Model Summary Pills
+      const modelGrid = document.getElementById("modelSummaryGrid");
+      modelGrid.innerHTML = "";
+      Object.keys(modelTotals).sort().forEach(m => {
+        const count = modelTotals[m];
+        const isZero = count === 0;
+        modelGrid.innerHTML += `
+          <div class="p-2.5 rounded-xl border ${isZero ? 'bg-red-50 border-red-200' : 'bg-slate-50 border-slate-200'} flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-700">${m}</span>
+            <span class="text-xs font-bold px-2 py-0.5 rounded-md ${isZero ? 'bg-red-600 text-white' : 'bg-indigo-100 text-indigo-700'}">${count} ps</span>
+          </div>
         `;
-      }).join('');
-    }
-
-    function quickFilterModel(modelName) {
-      const modelSelect = document.getElementById('filterModel');
-      document.getElementById('filterCategory').value = 'ALL';
-      updateModelFilterOptions();
-      modelSelect.value = modelSelect.value === modelName ? 'ALL' : modelName;
-      renderInventory();
-    }
-
-    function renderInventory() {
-      const search = document.getElementById('searchInput').value.trim().toLowerCase();
-      const cat = document.getElementById('filterCategory').value;
-      const model = document.getElementById('filterModel').value;
-      const status = document.getElementById('filterStatus').value;
-
-      const filtered = appState.items.filter(item => {
-        const matchesSearch = !search ||
-          item.category.toLowerCase().includes(search) ||
-          item.model.toLowerCase().includes(search) ||
-          item.color.toLowerCase().includes(search) ||
-          item.style.toLowerCase().includes(search);
-
-        const matchesCat = cat === 'ALL' || item.category === cat;
-        const matchesModel = model === 'ALL' || item.model === model;
-
-        let matchesStatus = true;
-        if (status === 'IN_STOCK') matchesStatus = item.stock > 0;
-        else if (status === 'LOW_STOCK') matchesStatus = item.stock > 0 && item.stock < 3;
-        else if (status === 'OUT_OF_STOCK') matchesStatus = item.stock === 0;
-
-        return matchesSearch && matchesCat && matchesModel && matchesStatus;
       });
 
-      document.getElementById('filteredCountBadge').textContent = `Showing ${filtered.length} variants`;
+      populateFilterDropdowns();
+      renderInventoryTable();
+      renderLogs();
+      initStockOutDropdowns();
+      initStockInDropdowns();
+    }
 
-      const desktopBody = document.getElementById('desktopInventoryBody');
-      const mobileList = document.getElementById('mobileInventoryList');
-      const emptyState = document.getElementById('emptyInventoryState');
+    function populateFilterDropdowns() {
+      const catSelect = document.getElementById("filterCategory");
+      const modSelect = document.getElementById("filterModel");
+      const curCat = catSelect.value;
+      const curMod = modSelect.value;
 
+      const categories = [...new Set(inventory.map(i => i.category))];
+      const models = [...new Set(inventory.map(i => i.model))];
+
+      catSelect.innerHTML = `<option value="ALL">সব ক্যাটাগরি (All)</option>` + categories.map(c => `<option value="${c}">${c}</option>`).join("");
+      modSelect.innerHTML = `<option value="ALL">সব মডেল (All)</option>` + models.map(m => `<option value="${m}">${m}</option>`).join("");
+
+      if (categories.includes(curCat)) catSelect.value = curCat;
+      if (models.includes(curMod)) modSelect.value = curMod;
+
+      // Also update datalist for new category input
+      document.getElementById("categorySuggestions").innerHTML = categories.map(c => `<option value="${c}">`).join("");
+    }
+
+    function renderInventoryTable() {
+      const cat = document.getElementById("filterCategory").value;
+      const mod = document.getElementById("filterModel").value;
+      const status = document.getElementById("filterStatus").value;
+      const q = document.getElementById("searchInput").value.toLowerCase().trim();
+
+      const filtered = inventory.filter(item => {
+        if (cat !== "ALL" && item.category !== cat) return false;
+        if (mod !== "ALL" && item.model !== mod) return false;
+        if (status === "IN_STOCK" && item.stock <= 0) return false;
+        if (status === "LOW_STOCK" && (item.stock <= 0 || item.stock > 3)) return false;
+        if (status === "OUT_OF_STOCK" && item.stock !== 0) return false;
+        if (q && !(item.model.toLowerCase().includes(q) || item.color.toLowerCase().includes(q) || item.category.toLowerCase().includes(q) || item.style.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById("inventoryTableBody");
       if (filtered.length === 0) {
-        desktopBody.innerHTML = '';
-        mobileList.innerHTML = '';
-        emptyState.classList.remove('hidden');
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-sm">কোনো প্রোডাক্ট খুঁজে পাওয়া যায়নি।</td></tr>`;
         return;
       }
-      emptyState.classList.add('hidden');
 
-      // Render Desktop Table Rows
-      desktopBody.innerHTML = filtered.map(item => {
-        const isOut = item.stock === 0;
-        const isLow = item.stock > 0 && item.stock < 3;
-        const stockBadge = isOut
-          ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 bangla">OUT OF STOCK (এই প্রোডাক্ট নেই)</span>`
-          : isLow
-            ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">${item.stock} ps (Low)</span>`
-            : `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">${item.stock} ps</span>`;
+      tbody.innerHTML = filtered.map(item => {
+        let badge = "";
+        if (item.stock === 0) {
+          badge = `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">Out of Stock (0)</span>`;
+        } else if (item.stock <= 3) {
+          badge = `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">${item.stock} ps (Low)</span>`;
+        } else {
+          badge = `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">${item.stock} ps</span>`;
+        }
 
         return `
-          <tr class="${isOut ? 'bg-rose-50/40' : 'hover:bg-slate-50'} transition">
-            <td class="py-3 px-4 text-xs font-semibold text-slate-500">${escapeHtml(item.category)}</td>
-            <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(item.model)}</td>
-            <td class="py-3 px-4 font-medium text-slate-700">${escapeHtml(item.color)}</td>
-            <td class="py-3 px-4">
-              <span class="px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700">${escapeHtml(item.style)}</span>
-            </td>
-            <td class="py-3 px-4 text-center">${stockBadge}</td>
-            <td class="py-3 px-4 text-right">
-              <div class="inline-flex items-center gap-1.5">
-                <button onclick="quickAdjust('${item.id}', -1)" ${isOut ? 'disabled' : ''}
-                  class="w-8 h-8 rounded-lg font-bold text-sm flex items-center justify-center transition ${isOut ? 'bg-slate-100 text-slate-300 cursor-not-allowed' : 'bg-rose-50 hover:bg-rose-100 text-rose-600'}">
-                  −
-                </button>
-                <button onclick="quickAdjust('${item.id}', 1)"
-                  class="w-8 h-8 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-600 font-bold text-sm flex items-center justify-center transition">
-                  +
-                </button>
-              </div>
+          <tr class="hover:bg-slate-50/80 transition ${item.stock === 0 ? 'bg-red-50/30' : ''}">
+            <td class="py-3 px-3 text-xs font-medium text-slate-500">${item.category}</td>
+            <td class="py-3 px-3 font-semibold text-slate-800">${item.model}</td>
+            <td class="py-3 px-3 text-slate-700">${item.color}</td>
+            <td class="py-3 px-3 text-xs text-slate-500">${item.style}</td>
+            <td class="py-3 px-3 text-center">${badge}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
+              <button onclick="quickAdjust('${item.id}', -1)" ${item.stock === 0 ? 'disabled' : ''} 
+                class="px-2.5 py-1 rounded-lg text-xs font-bold border ${item.stock === 0 ? 'border-slate-100 text-slate-300 cursor-not-allowed' : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'}">-1</button>
+              <button onclick="quickAdjust('${item.id}', 1)" 
+                class="px-2.5 py-1 rounded-lg text-xs font-bold border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">+1</button>
             </td>
           </tr>
         `;
-      }).join('');
-
-      // Render Mobile Cards
-      mobileList.innerHTML = filtered.map(item => {
-        const isOut = item.stock === 0;
-        const isLow = item.stock > 0 && item.stock < 3;
-        const stockBadge = isOut
-          ? `<span class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-100 text-rose-700 bangla">OUT OF STOCK (এই প্রোডাক্ট নেই)</span>`
-          : isLow
-            ? `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amber-800">${item.stock} ps (Low)</span>`
-            : `<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">${item.stock} ps</span>`;
-
-        return `
-          <div class="p-4 flex items-center justify-between gap-3 ${isOut ? 'bg-rose-50/40' : ''}">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2">
-                <span class="text-[11px] font-semibold text-indigo-600 uppercase">${escapeHtml(item.category)}</span>
-                <span class="text-slate-300">•</span>
-                <span class="text-[11px] font-medium text-slate-500">${escapeHtml(item.style)}</span>
-              </div>
-              <h3 class="font-bold text-slate-900 text-sm mt-0.5 truncate">${escapeHtml(item.model)} — ${escapeHtml(item.color)}</h3>
-              <div class="mt-2">${stockBadge}</div>
-            </div>
-
-            <div class="flex items-center gap-2 shrink-0">
-              <button onclick="quickAdjust('${item.id}', -1)" ${isOut ? 'disabled' : ''}
-                class="w-10 h-10 rounded-xl font-bold text-lg flex items-center justify-center transition ${isOut ? 'bg-slate-100 text-slate-300 cursor-not-allowed' : 'bg-rose-50 active:bg-rose-200 text-rose-600'}">
-                −
-              </button>
-              <button onclick="quickAdjust('${item.id}', 1)"
-                class="w-10 h-10 rounded-xl bg-emerald-50 active:bg-emerald-200 text-emerald-600 font-bold text-lg flex items-center justify-center transition">
-                +
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
+      }).join("");
     }
 
-    function quickAdjust(itemId, delta) {
-      const item = appState.items.find(i => i.id === itemId);
+    function quickAdjust(id, delta) {
+      const item = inventory.find(i => i.id === id);
       if (!item) return;
-
-      if (delta < 0 && item.stock <= 0) {
-        showToast(`⚠️ ${item.model} (${item.color}) স্টকে নেই (Out of Stock)!`, 'error');
+      if (delta < 0 && item.stock + delta < 0) {
+        showToast("এই প্রোডাক্ট স্টকে নেই!", "❌");
         return;
       }
-
       item.stock += delta;
-      appState.transactions.unshift({
-        id: 'tx-' + Date.now(),
-        type: delta > 0 ? 'IN' : 'OUT',
-        category: item.category,
-        model: item.model,
-        color: item.color,
-        style: item.style,
-        qty: Math.abs(delta),
-        note: 'Quick Adjust (+/-)',
-        timestamp: new Date().toISOString()
-      });
-
-      if (item.stock === 0) {
-        showToast(`🚨 সতর্কতা: ${item.model} (${item.color} - ${item.style}) এখন OUT OF STOCK (০ পিস)!`, 'error');
-      } else {
-        showToast(`${delta > 0 ? '+' : ''}${delta} ps ${item.model} (${item.color}) আপডেট হয়েছে।`, 'success');
-      }
-
-      saveState();
+      addLog(delta > 0 ? "IN" : "OUT", item, Math.abs(delta), "Quick Adjust (+/-)");
+      saveData();
+      showToast(`${item.model} (${item.color}) ${delta > 0 ? '+1' : '-1'} আপডেট হয়েছে`);
     }
 
-    // =========================================================================
-    // 6. STOCK OUT (STRICTLY ONLY ITEMS WITH STOCK > 0)
-    // =========================================================================
-    function initStockOutForm() {
-      const availableItems = appState.items.filter(i => i.stock > 0);
-      const globalAlert = document.getElementById('stockOutGlobalAlert');
-      const submitBtn = document.getElementById('stockOutSubmitBtn');
-
-      if (availableItems.length === 0) {
-        globalAlert.classList.remove('hidden');
-        submitBtn.disabled = true;
-        submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
+    // STOCK OUT LOGIC (Only shows items with stock > 0)
+    function initStockOutDropdowns() {
+      const availableItems = inventory.filter(i => i.stock > 0);
+      const cats = [...new Set(availableItems.map(i => i.category))];
+      const outCat = document.getElementById("outCategory");
+      
+      if (cats.length === 0) {
+        outCat.innerHTML = `<option value="">কোনো প্রোডাক্ট স্টকে নেই!</option>`;
+        document.getElementById("outModel").innerHTML = "";
+        document.getElementById("outVariant").innerHTML = "";
+        updateOutAvailableInfo();
       } else {
-        globalAlert.classList.add('hidden');
-        submitBtn.disabled = false;
-        submitBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        outCat.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join("");
+        populateOutModels();
       }
 
-      const catSelect = document.getElementById('outCategory');
-      const allCategories = [...new Set(appState.items.map(i => i.category))];
-      catSelect.innerHTML = allCategories.map(c => {
-        const hasStock = appState.items.some(i => i.category === c && i.stock > 0);
-        return `<option value="${escapeHtml(c)}">${escapeHtml(c)} ${hasStock ? '' : '(Out of Stock)'}</option>`;
-      }).join('');
-
-      populateOutModels();
-      renderOutOfStockList();
+      // Render Zero Stock Warning Box
+      const zeroItems = inventory.filter(i => i.stock === 0);
+      const zeroBox = document.getElementById("zeroStockAlertList");
+      if (zeroItems.length === 0) {
+        zeroBox.innerHTML = `<p class="text-emerald-600 font-medium">সব ভ্যারিয়েন্ট স্টকে আছে।</p>`;
+      } else {
+        zeroBox.innerHTML = zeroItems.map(z => `
+          <div class="flex items-center justify-between bg-red-50 px-2.5 py-1.5 rounded-lg border border-red-100">
+            <span class="font-medium text-red-900">${z.model} — ${z.color} (${z.style})</span>
+            <span class="font-bold text-red-600">0 ps (নাই)</span>
+          </div>
+        `).join("");
+      }
     }
 
     function populateOutModels() {
-      const cat = document.getElementById('outCategory').value;
-      // CRITICAL RULE: Only show models that have at least 1 variant with stock > 0
-      const inStockInCat = appState.items.filter(i => i.category === cat && i.stock > 0);
-      const models = [...new Set(inStockInCat.map(i => i.model))];
-
-      const modelSelect = document.getElementById('outModel');
-      const warning = document.getElementById('outModelEmptyWarning');
-
-      if (models.length === 0) {
-        modelSelect.innerHTML = `<option value="">-- এই ক্যাটাগরিতে কোনো স্টক নেই (Out of Stock) --</option>`;
-        warning.classList.remove('hidden');
-        document.getElementById('outVariant').innerHTML = `<option value="">-- স্টক নেই --</option>`;
-        document.getElementById('outAvailableQtyBadge').textContent = '0 ps (Out of Stock)';
-        document.getElementById('stockOutSubmitBtn').disabled = true;
-        return;
-      }
-
-      warning.classList.add('hidden');
-      document.getElementById('stockOutSubmitBtn').disabled = false;
-      modelSelect.innerHTML = models.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+      const cat = document.getElementById("outCategory").value;
+      const availableModels = [...new Set(inventory.filter(i => i.category === cat && i.stock > 0).map(i => i.model))];
+      const outMod = document.getElementById("outModel");
+      outMod.innerHTML = availableModels.map(m => `<option value="${m}">${m}</option>`).join("");
       populateOutVariants();
     }
 
     function populateOutVariants() {
-      const cat = document.getElementById('outCategory').value;
-      const model = document.getElementById('outModel').value;
-      // CRITICAL RULE: Only list variants where stock > 0
-      const variants = appState.items.filter(i => i.category === cat && i.model === model && i.stock > 0);
-
-      const variantSelect = document.getElementById('outVariant');
-      if (variants.length === 0) {
-        variantSelect.innerHTML = `<option value="">-- এই প্রোডাক্টটি স্টকে নেই (Out of Stock) --</option>`;
-        document.getElementById('outAvailableQtyBadge').textContent = '0 ps';
-        return;
-      }
-
-      variantSelect.innerHTML = variants.map(v =>
-        `<option value="${v.id}">${escapeHtml(v.color)} (${escapeHtml(v.style)}) — [${v.stock} ps available]</option>`
-      ).join('');
-
-      updateOutMaxQty();
+      const cat = document.getElementById("outCategory").value;
+      const mod = document.getElementById("outModel").value;
+      const variants = inventory.filter(i => i.category === cat && i.model === mod && i.stock > 0);
+      const outVar = document.getElementById("outVariant");
+      outVar.innerHTML = variants.map(v => `<option value="${v.id}">${v.color} — [${v.style}] (${v.stock} ps আছে)</option>`).join("");
+      updateOutAvailableInfo();
     }
 
-    function updateOutMaxQty() {
-      const itemId = document.getElementById('outVariant').value;
-      const item = appState.items.find(i => i.id === itemId);
-      const qtyInput = document.getElementById('outQty');
-      const badge = document.getElementById('outAvailableQtyBadge');
+    function updateOutAvailableInfo() {
+      const id = document.getElementById("outVariant").value;
+      const item = inventory.find(i => i.id === id);
+      const box = document.getElementById("outAvailabilityBox");
+      const countEl = document.getElementById("outAvailableCount");
+      const qtyInput = document.getElementById("outQty");
+      const btn = document.getElementById("outSubmitBtn");
 
       if (!item || item.stock <= 0) {
-        badge.textContent = '0 ps (এই প্রোডাক্ট নেই)';
-        qtyInput.max = 0;
-        qtyInput.value = 0;
-        return;
-      }
-
-      badge.textContent = `${item.stock} ps`;
-      qtyInput.max = item.stock;
-      if (Number(qtyInput.value) > item.stock || Number(qtyInput.value) < 1) {
-        qtyInput.value = 1;
+        box.className = "p-3.5 rounded-xl bg-red-50 border border-red-200 flex items-center justify-between";
+        countEl.className = "text-sm font-bold text-red-600";
+        countEl.textContent = "OUT OF STOCK (এই প্রোডাক্ট নেই)";
+        btn.disabled = true;
+        btn.classList.add("opacity-50", "cursor-not-allowed");
+      } else {
+        box.className = "p-3.5 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-between";
+        countEl.className = "text-base font-bold text-indigo-700";
+        countEl.textContent = `${item.stock} ps`;
+        qtyInput.max = item.stock;
+        if (parseInt(qtyInput.value) > item.stock) qtyInput.value = item.stock;
+        btn.disabled = false;
+        btn.classList.remove("opacity-50", "cursor-not-allowed");
       }
     }
 
-    function handleStockOut(e) {
+    document.getElementById("stockOutForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const itemId = document.getElementById('outVariant').value;
-      const qty = parseInt(document.getElementById('outQty').value, 10);
-      const note = document.getElementById('outNote').value.trim();
+      const id = document.getElementById("outVariant").value;
+      const qty = parseInt(document.getElementById("outQty").value);
+      const note = document.getElementById("outNote").value.trim();
+      const item = inventory.find(i => i.id === id);
 
-      const item = appState.items.find(i => i.id === itemId);
       if (!item || item.stock <= 0) {
-        showToast('❌ দুঃখিত! এই প্রোডাক্টটি স্টকে নেই (Out of Stock)।', 'error');
+        showToast("দুঃখিত, এই প্রোডাক্ট স্টকে নেই!", "❌");
         return;
       }
-
-      if (isNaN(qty) || qty < 1 || qty > item.stock) {
-        showToast(`⚠️ আপনি সর্বোচ্চ ${item.stock} পিস বের করতে পারবেন!`, 'error');
+      if (qty > item.stock) {
+        showToast(`স্টকে মাত্র ${item.stock} পিস আছে! এর বেশি বের করা যাবে না।`, "⚠️");
         return;
       }
 
       item.stock -= qty;
-      appState.transactions.unshift({
-        id: 'tx-' + Date.now(),
-        type: 'OUT',
-        category: item.category,
-        model: item.model,
-        color: item.color,
-        style: item.style,
-        qty: qty,
-        note: note || 'Stock Dispatched',
-        timestamp: new Date().toISOString()
-      });
+      addLog("OUT", item, qty, note || "Stock Out");
+      document.getElementById("outQty").value = 1;
+      document.getElementById("outNote").value = "";
+      saveData();
 
-      document.getElementById('outNote').value = '';
       if (item.stock === 0) {
-        showToast(`🚨 ${item.model} (${item.color} - ${item.style}) এখন সম্পূর্ণ শেষ (OUT OF STOCK)!`, 'error');
+        showToast(`${item.model} (${item.color}) এখন Out of Stock (0) হয়ে গেছে!`, "⚠️");
       } else {
-        showToast(`✅ ${qty} ps ${item.model} (${item.color}) বের করা হয়েছে। বাকি আছে ${item.stock} ps।`, 'success');
+        showToast(`${qty} ps ${item.model} (${item.color}) বের করা হয়েছে। বাকি: ${item.stock} ps`, "📤");
       }
+    });
 
-      saveState();
-    }
-
-    function renderOutOfStockList() {
-      const container = document.getElementById('outOfStockSummaryList');
-      const outItems = appState.items.filter(i => i.stock === 0);
-
-      if (outItems.length === 0) {
-        container.innerHTML = `<span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg bangla">🎉 আলহামদুলিল্লাহ, কোনো আইটেমই এখন Out of Stock নেই!</span>`;
-        return;
-      }
-
-      container.innerHTML = outItems.map(i => `
-        <span class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
-          ${escapeHtml(i.model)} • ${escapeHtml(i.color)} (${escapeHtml(i.style)}) — 0 ps
-        </span>
-      `).join('');
-    }
-
-    // =========================================================================
-    // 7. STOCK IN (EXISTING & NEW DYNAMIC CATEGORY/PRODUCT)
-    // =========================================================================
+    // STOCK IN LOGIC
     function setStockInMode(mode) {
-      const existingForm = document.getElementById('stockInExistingForm');
-      const newForm = document.getElementById('stockInNewForm');
-      const existingBtn = document.getElementById('modeExistingBtn');
-      const newBtn = document.getElementById('modeNewBtn');
+      const fEx = document.getElementById("stockInExistingForm");
+      const fNew = document.getElementById("stockInNewForm");
+      const bEx = document.getElementById("btnModeExisting");
+      const bNew = document.getElementById("btnModeNew");
 
-      if (mode === 'existing') {
-        existingForm.classList.remove('hidden');
-        newForm.classList.add('hidden');
-        existingBtn.classList.add('bg-white', 'text-indigo-600', 'shadow-xs');
-        existingBtn.classList.remove('text-slate-600');
-        newBtn.classList.remove('bg-white', 'text-indigo-600', 'shadow-xs');
-        newBtn.classList.add('text-slate-600');
+      if (mode === "existing") {
+        fEx.classList.remove("hidden");
+        fNew.classList.add("hidden");
+        bEx.className = "py-2 text-xs font-bold rounded-lg bg-white text-indigo-600 shadow-sm transition";
+        bNew.className = "py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition";
       } else {
-        newForm.classList.remove('hidden');
-        existingForm.classList.add('hidden');
-        newBtn.classList.add('bg-white', 'text-indigo-600', 'shadow-xs');
-        newBtn.classList.remove('text-slate-600');
-        existingBtn.classList.remove('bg-white', 'text-indigo-600', 'shadow-xs');
-        existingBtn.classList.add('text-slate-600');
+        fEx.classList.add("hidden");
+        fNew.classList.remove("hidden");
+        bNew.className = "py-2 text-xs font-bold rounded-lg bg-white text-indigo-600 shadow-sm transition";
+        bEx.className = "py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition";
       }
     }
 
-    function initStockInForm() {
-      const categories = [...new Set(appState.items.map(i => i.category))];
-      const models = [...new Set(appState.items.map(i => i.model))];
-
-      const inCat = document.getElementById('inCategory');
-      const prevCat = inCat.value;
-      inCat.innerHTML = categories.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-      if (categories.includes(prevCat)) inCat.value = prevCat;
-
-      document.getElementById('categorySuggestions').innerHTML = categories.map(c => `<option value="${escapeHtml(c)}">`).join('');
-      document.getElementById('modelSuggestions').innerHTML = models.map(m => `<option value="${escapeHtml(m)}">`).join('');
-
+    function initStockInDropdowns() {
+      const cats = [...new Set(inventory.map(i => i.category))];
+      const inCat = document.getElementById("inCategory");
+      inCat.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join("");
       populateInModels();
     }
 
     function populateInModels() {
-      const cat = document.getElementById('inCategory').value;
-      const models = [...new Set(appState.items.filter(i => i.category === cat).map(i => i.model))];
-      const inModel = document.getElementById('inModel');
-      const prevModel = inModel.value;
-
-      inModel.innerHTML = models.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
-      if (models.includes(prevModel)) inModel.value = prevModel;
-
+      const cat = document.getElementById("inCategory").value;
+      const models = [...new Set(inventory.filter(i => i.category === cat).map(i => i.model))];
+      document.getElementById("inModel").innerHTML = models.map(m => `<option value="${m}">${m}</option>`).join("");
       populateInVariants();
     }
 
     function populateInVariants() {
-      const cat = document.getElementById('inCategory').value;
-      const model = document.getElementById('inModel').value;
-      const variants = appState.items.filter(i => i.category === cat && i.model === model);
-
-      document.getElementById('inVariant').innerHTML = variants.map(v =>
-        `<option value="${v.id}">${escapeHtml(v.color)} (${escapeHtml(v.style)}) — [Current: ${v.stock} ps]</option>`
-      ).join('');
+      const cat = document.getElementById("inCategory").value;
+      const mod = document.getElementById("inModel").value;
+      const variants = inventory.filter(i => i.category === cat && i.model === mod);
+      document.getElementById("inVariant").innerHTML = variants.map(v => `<option value="${v.id}">${v.color} — [${v.style}] (বর্তমান: ${v.stock} ps)</option>`).join("");
     }
 
-    function handleStockInExisting(e) {
+    document.getElementById("stockInExistingForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const itemId = document.getElementById('inVariant').value;
-      const qty = parseInt(document.getElementById('inQty').value, 10);
-      const note = document.getElementById('inNote').value.trim();
-
-      const item = appState.items.find(i => i.id === itemId);
-      if (!item || isNaN(qty) || qty < 1) return;
+      const id = document.getElementById("inVariant").value;
+      const qty = parseInt(document.getElementById("inQty").value);
+      const note = document.getElementById("inNote").value.trim();
+      const item = inventory.find(i => i.id === id);
+      if (!item || qty <= 0) return;
 
       item.stock += qty;
-      appState.transactions.unshift({
-        id: 'tx-' + Date.now(),
-        type: 'IN',
-        category: item.category,
-        model: item.model,
-        color: item.color,
-        style: item.style,
-        qty: qty,
-        note: note || 'Restocked',
-        timestamp: new Date().toISOString()
-      });
+      addLog("IN", item, qty, note || "Restocked");
+      document.getElementById("inNote").value = "";
+      saveData();
+      showToast(`+${qty} ps ${item.model} (${item.color}) স্টকে যোগ হয়েছে!`, "📥");
+    });
 
-      document.getElementById('inNote').value = '';
-      showToast(`✅ ${qty} ps ${item.model} (${item.color}) স্টকে যোগ হয়েছে! মোট: ${item.stock} ps`, 'success');
-      saveState();
-    }
-
-    function handleStockInNew(e) {
+    document.getElementById("stockInNewForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      const category = document.getElementById('newCategoryInput').value.trim();
-      const model = document.getElementById('newModelInput').value.trim();
-      const color = document.getElementById('newColorInput').value.trim();
-      const style = document.getElementById('newStyleInput').value.trim();
-      const qty = parseInt(document.getElementById('newQtyInput').value, 10);
-      const note = document.getElementById('newNoteInput').value.trim();
+      const category = document.getElementById("newCatInput").value.trim();
+      const model = document.getElementById("newModelInput").value.trim();
+      const color = document.getElementById("newColorInput").value.trim();
+      const style = document.getElementById("newStyleInput").value.trim() || "Standard";
+      const qty = parseInt(document.getElementById("newQtyInput").value);
+      const note = document.getElementById("newNoteInput").value.trim();
 
-      if (!category || !model || !color || !style || isNaN(qty) || qty < 1) return;
-
-      // Check if exact variant already exists (case-insensitive)
-      const existing = appState.items.find(i =>
+      // Check if exact same product already exists
+      let existing = inventory.find(i => 
         i.category.toLowerCase() === category.toLowerCase() &&
         i.model.toLowerCase() === model.toLowerCase() &&
         i.color.toLowerCase() === color.toLowerCase() &&
@@ -1298,397 +878,223 @@
 
       if (existing) {
         existing.stock += qty;
-        appState.transactions.unshift({
-          id: 'tx-' + Date.now(),
-          type: 'IN',
-          category: existing.category,
-          model: existing.model,
-          color: existing.color,
-          style: existing.style,
-          qty: qty,
-          note: note || 'Added to existing variant',
-          timestamp: new Date().toISOString()
-        });
-        showToast(`✅ এই ভ্যারিয়েন্টটি আগে থেকেই ছিল, তাই এর সাথে +${qty} ps যোগ করা হয়েছে!`, 'success');
+        addLog("IN", existing, qty, note || "Merged with existing item");
+        showToast(`আগে থেকেই ছিল, তাই +${qty} ps যোগ করা হয়েছে!`, "📥");
       } else {
         const newItem = {
-          id: 'item-' + Date.now(),
+          id: "item-" + Date.now(),
           category,
           model,
           color,
           style,
           stock: qty
         };
-        appState.items.push(newItem);
-        appState.transactions.unshift({
-          id: 'tx-' + Date.now(),
-          type: 'IN',
-          category,
-          model,
-          color,
-          style,
-          qty: qty,
-          note: note || 'New Product/Category Created',
-          timestamp: new Date().toISOString()
-        });
-        showToast(`🎉 নতুন প্রোডাক্ট "${model} (${color})" তৈরি ও স্টকে যোগ হয়েছে!`, 'success');
+        inventory.push(newItem);
+        addLog("IN", newItem, qty, note || "New Product Created");
+        showToast(`নতুন পণ্য "${model} (${color})" তৈরি ও যোগ হয়েছে!`, "🎉");
       }
 
-      document.getElementById('newColorInput').value = '';
-      document.getElementById('newNoteInput').value = '';
-      saveState();
+      document.getElementById("stockInNewForm").reset();
+      document.getElementById("newStyleInput").value = "Standard";
+      document.getElementById("newQtyInput").value = 10;
+      saveData();
+    });
+
+    // Transaction Logs
+    function addLog(type, item, qty, note) {
+      logs.unshift({
+        id: Date.now(),
+        time: new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }),
+        type,
+        category: item.category,
+        model: item.model,
+        color: item.color,
+        style: item.style,
+        qty,
+        note
+      });
+      if (logs.length > 300) logs.pop();
     }
 
-    // =========================================================================
-    // 8. FAULTY ITEMS MANAGEMENT
-    // =========================================================================
-    function openFaultyModal() {
-      renderFaultyList();
-      document.getElementById('faultyModal').classList.remove('hidden');
-      document.getElementById('faultyModal').classList.add('flex');
-    }
+    function renderLogs() {
+      const filter = document.getElementById("logFilter").value;
+      const container = document.getElementById("logsContainer");
+      const filtered = logs.filter(l => filter === "ALL" || l.type === filter);
 
-    function closeFaultyModal() {
-      document.getElementById('faultyModal').classList.add('hidden');
-      document.getElementById('faultyModal').classList.remove('flex');
-    }
-
-    function renderFaultyList() {
-      const container = document.getElementById('faultyItemsList');
-      if (!appState.faulty.length) {
-        container.innerHTML = `<p class="text-xs text-slate-400 bangla">কোনো ফল্টি আইটেম নেই।</p>`;
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="py-6 text-center text-xs text-slate-400">এখনো কোনো লেনদেনের রেকর্ড নেই।</p>`;
         return;
       }
-      container.innerHTML = appState.faulty.map(f => `
-        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between">
+
+      container.innerHTML = filtered.map(l => `
+        <div class="py-3 flex items-center justify-between gap-2">
           <div>
-            <p class="font-bold text-slate-900 text-xs">${escapeHtml(f.model)} — <span class="text-amber-700">${f.qty} ps</span></p>
-            <p class="text-[11px] text-slate-500">${escapeHtml(f.note || '')}</p>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold ${l.type === 'IN' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                ${l.type === 'IN' ? 'STOCK IN' : 'STOCK OUT'}
+              </span>
+              <span class="font-semibold text-slate-800 text-xs sm:text-sm">${l.model} — ${l.color}</span>
+              <span class="text-[11px] text-slate-400">(${l.style})</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">${l.note} • ${l.time}</p>
           </div>
-          <button onclick="removeFaultyItem('${f.id}')" class="text-xs text-rose-600 hover:underline font-semibold">Remove</button>
+          <span class="font-bold text-sm ${l.type === 'IN' ? 'text-emerald-600' : 'text-rose-600'}">
+            ${l.type === 'IN' ? '+' : '-'}${l.qty} ps
+          </span>
         </div>
-      `).join('');
+      `).join("");
     }
 
-    function addFaultyItem(e) {
-      e.preventDefault();
-      const model = document.getElementById('faultyModelInput').value.trim();
-      const qty = parseInt(document.getElementById('faultyQtyInput').value, 10);
-      const note = document.getElementById('faultyNoteInput').value.trim();
-
-      appState.faulty.push({
-        id: 'f-' + Date.now(),
-        model,
-        qty,
-        note: note || 'Marked Faulty'
-      });
-
-      appState.transactions.unshift({
-        id: 'tx-' + Date.now(),
-        type: 'FAULTY',
-        category: 'Faulty',
-        model,
-        color: '-',
-        style: '-',
-        qty,
-        note: note || 'Marked Faulty',
-        timestamp: new Date().toISOString()
-      });
-
-      document.getElementById('faultyModelInput').value = '';
-      document.getElementById('faultyNoteInput').value = '';
-      showToast(`⚠️ ${qty} ps ${model} ফল্টি তালিকায় যোগ হয়েছে।`, 'info');
-      saveState();
-    }
-
-    function removeFaultyItem(id) {
-      appState.faulty = appState.faulty.filter(f => f.id !== id);
-      saveState();
-    }
-
-    // =========================================================================
-    // 9. HISTORY LOG RENDERING
-    // =========================================================================
-    function renderHistory() {
-      const filter = document.getElementById('historyFilterType').value;
-      const container = document.getElementById('historyList');
-
-      const logs = filter === 'ALL'
-        ? appState.transactions
-        : appState.transactions.filter(t => t.type === filter);
-
-      if (logs.length === 0) {
-        container.innerHTML = `<div class="p-8 text-center text-sm text-slate-400 bangla">কোনো লেনদেনের ইতিহাস পাওয়া যায়নি।</div>`;
-        return;
-      }
-
-      container.innerHTML = logs.map(tx => {
-        const dateStr = new Date(tx.timestamp).toLocaleString('en-GB', {
-          day: '2-digit', month: 'short', year: 'numeric',
-          hour: '2-digit', minute: '2-digit', hour12: true
-        });
-
-        let badge = '';
-        let qtyText = '';
-        if (tx.type === 'IN') {
-          badge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-700">STOCK IN</span>`;
-          qtyText = `<span class="text-emerald-600 font-extrabold">+${tx.qty} ps</span>`;
-        } else if (tx.type === 'OUT') {
-          badge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-100 text-rose-700">STOCK OUT</span>`;
-          qtyText = `<span class="text-rose-600 font-extrabold">−${tx.qty} ps</span>`;
-        } else {
-          badge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-700">FAULTY</span>`;
-          qtyText = `<span class="text-amber-600 font-extrabold">${tx.qty} ps</span>`;
-        }
-
-        return `
-          <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50">
-            <div class="min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                ${badge}
-                <span class="text-xs font-bold text-slate-900">${escapeHtml(tx.model)} — ${escapeHtml(tx.color)}</span>
-                <span class="text-[11px] text-slate-500">(${escapeHtml(tx.style)})</span>
-              </div>
-              <p class="text-xs text-slate-500 mt-1 bangla">
-                ${escapeHtml(tx.note || '')} • <span class="text-slate-400">${dateStr}</span>
-              </p>
-            </div>
-            <div class="text-right shrink-0 text-sm">
-              ${qtyText}
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // =========================================================================
-    // 10. REAL-TIME FIREBASE REST API CLOUD SYNC (PC + MOBILE)
-    // =========================================================================
-    function getCleanFirebaseEndpoint() {
-      let url = localStorage.getItem(FB_URL_KEY);
-      if (!url) return null;
-      url = url.trim().replace(/\/+$/, '');
-      if (!url.endsWith('.json')) url += '/saruba_inventory.json';
-      return url;
-    }
-
-    function updateSyncBadge(status, text) {
-      const badge = document.getElementById('syncBadge');
-      if (status === 'connected') {
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> ${text || 'Cloud Synced'}`;
-      } else if (status === 'syncing') {
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Syncing...`;
-      } else if (status === 'error') {
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Sync Error`;
-      } else {
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600';
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Local Mode`;
-      }
-    }
-
-    async function connectFirebase() {
-      const rawUrl = document.getElementById('firebaseUrlInput').value.trim();
-      if (!rawUrl || !rawUrl.startsWith('https://')) {
-        showToast('⚠️ সঠিক Firebase Realtime Database URL দিন (https:// দিয়ে শুরু)।', 'error');
-        return;
-      }
-      localStorage.setItem(FB_URL_KEY, rawUrl);
-      await pullFromFirebase(true);
-    }
-
-    function disconnectFirebase() {
-      localStorage.removeItem(FB_URL_KEY);
-      document.getElementById('firebaseUrlInput').value = '';
-      updateSyncBadge('local');
-      document.getElementById('cloudStatusText').textContent = 'Cloud Sync বিচ্ছিন্ন করা হয়েছে। ডেটা এখন শুধু এই ব্রাউজারে সেভ হবে।';
-      showToast('Cloud Sync disconnected.', 'info');
-    }
-
-    async function pushToFirebase() {
-      const endpoint = getCleanFirebaseEndpoint();
-      if (!endpoint) return;
-      updateSyncBadge('syncing');
-      try {
-        const res = await fetch(endpoint, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(appState)
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        updateSyncBadge('connected', 'Cloud Live');
-        document.getElementById('cloudStatusText').textContent = '✅ সর্বশেষ সিঙ্ক হয়েছে: ' + new Date().toLocaleTimeString();
-      } catch (err) {
-        updateSyncBadge('error');
-        document.getElementById('cloudStatusText').textContent = '❌ Cloud Sync ব্যর্থ হয়েছে। Firebase Rules (read/write: true) চেক করুন।';
-      }
-    }
-
-    async function pullFromFirebase(pushIfEmpty = false) {
-      const endpoint = getCleanFirebaseEndpoint();
-      if (!endpoint) return;
-      updateSyncBadge('syncing');
-      try {
-        const res = await fetch(endpoint);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const cloudData = await res.json();
-
-        if (cloudData && Array.isArray(cloudData.items) && cloudData.items.length > 0) {
-          appState = cloudData;
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-          refreshAllUI();
-          updateSyncBadge('connected', 'Cloud Live');
-          document.getElementById('cloudStatusText').textContent = '✅ ক্লাউড থেকে সর্বশেষ ডেটা লোড হয়েছে: ' + new Date().toLocaleTimeString();
-          if (pushIfEmpty) showToast('☁️ ক্লাউডের সাথে সফলভাবে সিঙ্ক হয়েছে!', 'success');
-        } else if (pushIfEmpty) {
-          await pushToFirebase();
-          showToast('☁️ আপনার বর্তমান ২৬৮+৭ স্টক ক্লাউডে আপলোড হয়েছে!', 'success');
-        }
-      } catch (err) {
-        updateSyncBadge('error');
-        if (pushIfEmpty) showToast('❌ Firebase-এ কানেক্ট করা যায়নি। URL ও Rules চেক করুন।', 'error');
-      }
-    }
-
-    async function manualSyncNow() {
-      const endpoint = getCleanFirebaseEndpoint();
-      if (!endpoint) {
-        switchTab('history');
-        showToast('💡 মোবাইল ও পিসিতে লাইভ সিঙ্ক করতে নিচে Firebase URL দিন।', 'info');
-        return;
-      }
-      await pullFromFirebase(true);
-    }
-
-    // =========================================================================
-    // 11. EXPORT / IMPORT / RESET & UTILITIES
-    // =========================================================================
+    // Export / Import / Reset
     function exportCSV() {
-      const headers = ['Category', 'Model', 'Color', 'Style', 'Current Stock (ps)'];
-      const rows = appState.items.map(i => [
-        `"${i.category}"`, `"${i.model}"`, `"${i.color}"`, `"${i.style}"`, i.stock
-      ]);
-      const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' +
-        [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
-
-      const link = document.createElement('a');
-      link.setAttribute('href', encodeURI(csvContent));
-      link.setAttribute('download', `SARUBA_Stock_${new Date().toISOString().slice(0, 10)}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      showToast('📊 Excel/CSV ফাইল ডাউনলোড হয়েছে!', 'success');
+      let csv = "Category,Model,Color,Style,Current Stock\n";
+      inventory.forEach(i => {
+        csv += `"${i.category}","${i.model}","${i.color}","${i.style}",${i.stock}\n`;
+      });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `SARUBA_Inventory_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
     }
 
     function exportJSON() {
-      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(appState, null, 2));
-      const link = document.createElement('a');
-      link.setAttribute('href', dataStr);
-      link.setAttribute('download', `SARUBA_Backup_${new Date().toISOString().slice(0, 10)}.json`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      showToast('💾 ব্যাকআপ ফাইল (.json) ডাউনলোড হয়েছে!', 'success');
+      const data = JSON.stringify({ inventory, logs }, null, 2);
+      const blob = new Blob([data], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `SARUBA_Backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
     }
 
     function importJSON(event) {
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = function (e) {
+      reader.onload = (e) => {
         try {
-          const imported = JSON.parse(e.target.result);
-          if (!imported.items || !Array.isArray(imported.items)) throw new Error('Invalid format');
-          appState = imported;
-          saveState();
-          showToast('✅ ব্যাকআপ ডেটা সফলভাবে রিস্টোর হয়েছে!', 'success');
-        } catch (err) {
-          showToast('❌ ভুল ব্যাকআপ ফাইল! সঠিক .json ফাইল দিন।', 'error');
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.inventory && Array.isArray(parsed.inventory)) {
+            inventory = parsed.inventory;
+            logs = parsed.logs || [];
+            saveData();
+            showToast("ব্যাকআপ সফলভাবে রিস্টোর হয়েছে!", "✅");
+          } else {
+            showToast("ভুল ব্যাকআপ ফাইল!", "❌");
+          }
+        } catch {
+          showToast("ফাইল পড়া যায়নি!", "❌");
         }
       };
       reader.readAsText(file);
     }
 
-    function confirmResetData() {
-      openModal(
-        'Reset Inventory to Initial Stock?',
-        'আপনি কি নিশ্চিত যে সব পরিবর্তন মুছে ফেলে আবার প্রথমের ২৬৮ পিস কভার + ৭ পিস প্রাইভেসি গ্লাসে ফিরে যেতে চান?',
-        () => {
-          initDefaultState();
-          saveState();
-          showToast('🔄 ইনভেন্টরি আবার শুরুর ২৬৮+৭ স্টকে রিসেট হয়েছে।', 'info');
-        }
-      );
-    }
-
-    function openModal(title, message, onConfirm) {
-      document.getElementById('modalTitle').textContent = title;
-      document.getElementById('modalMessage').textContent = message;
-      const modal = document.getElementById('customModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      const confirmBtn = document.getElementById('modalConfirmBtn');
-      confirmBtn.onclick = () => {
-        closeModal();
-        onConfirm();
-      };
-    }
-
-    function closeModal() {
-      const modal = document.getElementById('customModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      const toast = document.createElement('div');
-      const colors = {
-        success: 'bg-slate-900 text-white border-emerald-500',
-        error: 'bg-rose-600 text-white border-rose-800',
-        info: 'bg-indigo-600 text-white border-indigo-800'
-      };
-      toast.className = `pointer-events-auto p-3.5 rounded-xl shadow-lg border-l-4 text-xs sm:text-sm font-semibold bangla transition-all duration-300 ${colors[type] || colors.info}`;
-      toast.textContent = message;
-      container.appendChild(toast);
-
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        setTimeout(() => toast.remove(), 300);
-      }, 3500);
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    // =========================================================================
-    // 12. BOOTSTRAP ON LOAD
-    // =========================================================================
-    window.addEventListener('DOMContentLoaded', () => {
-      loadState();
-      refreshAllUI();
-
-      const savedFbUrl = localStorage.getItem(FB_URL_KEY);
-      if (savedFbUrl) {
-        document.getElementById('firebaseUrlInput').value = savedFbUrl;
-        updateSyncBadge('connected', 'Cloud Ready');
+    function resetToInitialData() {
+      if (confirm("আপনি কি নিশ্চিত যে সব পরিবর্তন মুছে একদম শুরুর ২৭৫ পিসের স্টকে ফিরে যেতে চান?")) {
+        inventory = JSON.parse(JSON.stringify(INITIAL_INVENTORY));
+        logs = [];
+        saveData();
+        showToast("প্রাথমিক স্টক রিসেট করা হয়েছে!", "🔄");
       }
+    }
 
-      if (sessionStorage.getItem('saruba_unlocked') === 'true') {
-        document.getElementById('pinLockOverlay').classList.add('hidden');
-        if (savedFbUrl) pullFromFirebase(false);
+    // Real-Time Cloud Sync (Auto-connected to Firebase)
+    function updateSyncBadge(status) {
+      const badge = document.getElementById("syncStatusBadge");
+      if (status === "SYNCED") {
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Cloud Synced`;
+      } else if (status === "SYNCING") {
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-500 animate-spin"></span> Syncing...`;
       } else {
-        document.getElementById('pinInput').focus();
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> Offline / Retrying`;
       }
-    });
+    }
+
+    async function initialCloudSync() {
+      updateSyncBadge("SYNCING");
+      try {
+        const res = await fetch(`${FIXED_FIREBASE_URL}/saruba_data.json`);
+        if (!res.ok) throw new Error("Network error");
+        const data = await res.json();
+        if (data && data.inventory && Array.isArray(data.inventory)) {
+          // Cloud already has data -> pull it so boss & user stay synced
+          inventory = data.inventory;
+          logs = data.logs || [];
+          localStorage.setItem("saruba_inventory_v1", JSON.stringify(inventory));
+          localStorage.setItem("saruba_logs_v1", JSON.stringify(logs));
+          refreshAllUI();
+          updateSyncBadge("SYNCED");
+        } else {
+          // Cloud is empty -> push initial 275 stock data up
+          await pushToFirebase();
+        }
+      } catch (err) {
+        updateSyncBadge("OFFLINE");
+      }
+    }
+
+    async function pushToFirebase() {
+      updateSyncBadge("SYNCING");
+      try {
+        const res = await fetch(`${FIXED_FIREBASE_URL}/saruba_data.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ inventory, logs, updatedAt: Date.now() })
+        });
+        if (!res.ok) throw new Error("Failed");
+        updateSyncBadge("SYNCED");
+      } catch (err) {
+        updateSyncBadge("OFFLINE");
+      }
+    }
+
+    async function pullFromFirebase(silent = false) {
+      if (!silent) updateSyncBadge("SYNCING");
+      try {
+        const res = await fetch(`${FIXED_FIREBASE_URL}/saruba_data.json`);
+        if (!res.ok) throw new Error("Failed");
+        const data = await res.json();
+        if (data && data.inventory) {
+          const currentStr = JSON.stringify({ inventory, logs });
+          const cloudStr = JSON.stringify({ inventory: data.inventory, logs: data.logs || [] });
+          if (currentStr !== cloudStr) {
+            inventory = data.inventory;
+            logs = data.logs || [];
+            localStorage.setItem("saruba_inventory_v1", JSON.stringify(inventory));
+            localStorage.setItem("saruba_logs_v1", JSON.stringify(logs));
+            refreshAllUI();
+            if (!silent) showToast("ক্লাউড থেকে সর্বশেষ ডেটা আপডেট হয়েছে!", "☁️");
+          } else if (!silent) {
+            showToast("সব ডেটা ইতিমধ্যে আপডেট আছে!", "✅");
+          }
+        }
+        updateSyncBadge("SYNCED");
+      } catch (err) {
+        updateSyncBadge("OFFLINE");
+        if (!silent) showToast("ইন্টারনেট বা ডাটাবেস কানেকশন চেক করুন", "❌");
+      }
+    }
+
+    function manualSync() {
+      pullFromFirebase(false);
+    }
+
+    function startAutoSync() {
+      if (syncTimer) clearInterval(syncTimer);
+      // Auto-check cloud every 10 seconds so updates from another device appear automatically
+      syncTimer = setInterval(() => {
+        pullFromFirebase(true);
+      }, 10000);
+    }
+
+    // Boot
+    loadLocalData();
+    refreshAllUI();
   </script>
 </body>
 </html>
